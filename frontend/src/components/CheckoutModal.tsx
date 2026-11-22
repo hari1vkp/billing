@@ -8,6 +8,7 @@ import type {
 } from '../types';
 import { Button, Loader, money } from './UI';
 import { Modal } from './UI';
+import { PostSaleInvoice } from './PostSaleInvoice';
 
 interface CartLine {
   product: Product;
@@ -126,22 +127,10 @@ export function CheckoutModal({
       onClose={completing ? () => undefined : onCancel}
       title={result ? 'Sale completed' : 'Checkout'}
       subtitle={result ? undefined : businessName}
+      size={result ? 'xl' : 'md'}
     >
       {result ? (
-        <div className="checkout-receipt">
-          <div className="checkout-receipt__icon"><Check size={30} strokeWidth={2} /></div>
-          <p className="checkout-receipt__label">Amount received</p>
-          <p className="checkout-receipt__amount">
-            {money(result.receipt.amount, currency)}
-          </p>
-          <div className="checkout-receipt__meta">
-            <div><span>Invoice</span><strong>{result.receipt.invoice_number}</strong></div>
-            <div><span>Method</span><strong>{result.receipt.method === 'upi' ? 'UPI QR' : 'Cash'}</strong></div>
-            <div><span>Status</span><strong>Paid</strong></div>
-          </div>
-          <p className="checkout-receipt__note">{result.receipt.note}</p>
-          <Button full onClick={onCancel}>New Sale</Button>
-        </div>
+        <PostSaleInvoice result={result} currency={currency} onClose={onCancel} />
       ) : (
         <div className="checkout">
           <div className="checkout__headline">
