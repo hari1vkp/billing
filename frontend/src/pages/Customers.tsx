@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowUpRight,
   Building2,
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { isGstRegistered } from '../gst';
 import {
   Badge,
   Button,
@@ -85,6 +86,8 @@ function CustomerForm({
   initial: Customer | null;
   onSaved: () => void;
 }) {
+  const { business } = useAuth();
+  const showGst = isGstRegistered(business);
   const [form, setForm] = useState<CustomerInput>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -129,7 +132,7 @@ function CustomerForm({
       name: form.name.trim(),
       email: form.email?.trim() || undefined,
       phone: form.phone?.trim() || undefined,
-      gstin: form.gstin?.trim() || undefined,
+      gstin: showGst ? form.gstin?.trim() || undefined : undefined,
     };
     setSaving(true);
     try {
@@ -179,10 +182,12 @@ function CustomerForm({
             <Input type="email" value={form.email ?? ''} placeholder="name@example.com"
               onChange={(e) => set('email', e.target.value)} />
           </Field>
-          <Field label="GSTIN">
-            <Input value={form.gstin ?? ''} placeholder="27AAPFU0939F1ZV"
-              onChange={(e) => set('gstin', e.target.value)} />
-          </Field>
+          {showGst && (
+            <Field label="GSTIN">
+              <Input value={form.gstin ?? ''} placeholder="27AAPFU0939F1ZV"
+                onChange={(e) => set('gstin', e.target.value)} />
+            </Field>
+          )}
         </div>
         <Field label="Address">
           <Textarea rows={2} value={form.address ?? ''} placeholder="Street, area, landmark…"
@@ -223,6 +228,7 @@ function CustomerDetailDrawer({
   onChanged: () => void;
   currency: string;
 }) {
+  const { business } = useAuth();
   const navigate = useNavigate();
   const [detail, setDetail] = useState<CustomerDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -328,7 +334,7 @@ function CustomerDetailDrawer({
             <span><Phone size={15} /> {detail.phone || '—'}</span>
             <span><Mail size={15} /> {detail.email || '—'}</span>
             <span><Building2 size={15} /> {[detail.address, detail.city, detail.state, detail.pincode].filter(Boolean).join(', ') || '—'}</span>
-            <span><UserRound size={15} /> GSTIN: {detail.gstin || '—'}</span>
+            {isGstRegistered(business) && <span><UserRound size={15} /> GSTIN: {detail.gstin || '—'}</span>}
           </div>
           {detail.notes && <p className="detail-notes">{detail.notes}</p>}
           <p className="muted small">
@@ -389,6 +395,8 @@ function CustomerDetailDrawer({
 
 export function Customers() {
   const { business } = useAuth();
+  const [searchParams] = useSearchParams();
+  const addCustomer = searchParams.get('new') === 'true';
   const currency = business?.currency ?? 'INR';
   const [queryInput, setQueryInput] = useState('');
   const [query, setQuery] = useState('');
@@ -397,7 +405,7 @@ export function Customers() {
   const [statsMap, setStatsMap] = useState<Record<string, CustomerStats>>({});
   const [meta, setMeta] = useState({ total: 0, pages: 1, page_size: PAGE_SIZE });
   const [loading, setLoading] = useState(true);
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(addCustomer);
   const [editing, setEditing] = useState<Customer | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
 
@@ -474,7 +482,8 @@ export function Customers() {
         <div className="filter-bar__search">
           <Search size={17} />
           <Input value={queryInput} onChange={(e) => setQueryInput(e.target.value)}
-            placeholder="Search by name, phone, email or GSTIN…" aria-label="Search customers" />
+            placeholder={isGstRegistered(business) ? 'Search by name, phone, email or GSTIN…' : 'Search by name, phone or email…'}
+            aria-label="Search customers" />
         </div>
         <span className="muted small">{meta.total} customer{meta.total === 1 ? '' : 's'}</span>
       </Card>

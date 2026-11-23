@@ -1,6 +1,7 @@
 from datetime import date, datetime
 
 from sqlalchemy import (
+    Boolean,
     Date,
     DateTime,
     Enum,
@@ -82,6 +83,10 @@ class Invoice(BaseModel):
     cancelled_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    gst_registered: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    gst_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    supplier_gstin: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    customer_gstin: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     items: Mapped[list["InvoiceItem"]] = relationship(
         back_populates="invoice",
@@ -108,6 +113,7 @@ class InvoiceItem(BaseModel):
         ForeignKey("products.id", ondelete="SET NULL"), nullable=True
     )
     description: Mapped[str] = mapped_column(String(300), nullable=False)
+    hsn_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
     quantity: Mapped[float] = mapped_column(Numeric(14, 3), nullable=False)
     unit_price: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
     discount_percent: Mapped[float] = mapped_column(

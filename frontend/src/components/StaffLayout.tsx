@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { initials, titleCase } from './UI';
+import { ThemeToggle } from './ThemeToggle';
 
 /**
  * The cashier shell — a single, focused top bar with no analytics, reports,
@@ -75,37 +76,40 @@ export function StaffLayout() {
           )}
         </nav>
 
-        <div className="user-menu" ref={menuRef}>
-          <button
-            type="button"
-            className="user-menu__trigger"
-            onClick={() => setMenuOpen((open) => !open)}
-            aria-expanded={menuOpen}
-          >
-            <span className="avatar avatar--sm">{initials(user?.full_name)}</span>
-            <span className="user-menu__name">{user?.full_name?.split(' ')[0] ?? 'User'}</span>
-            <ChevronDown size={15} className={menuOpen ? 'rotate' : ''} />
-          </button>
-          {menuOpen && (
-            <div className="user-menu__dropdown">
-              <div className="user-menu__identity">
-                <span className="avatar">{initials(user?.full_name)}</span>
-                <div>
-                  <strong>{user?.full_name ?? 'User'}</strong>
-                  <span>{user?.email}</span>
+        <div className="pos-topbar__account">
+          <ThemeToggle />
+          <div className="user-menu" ref={menuRef}>
+            <button
+              type="button"
+              className="user-menu__trigger"
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-expanded={menuOpen}
+            >
+              <span className="avatar avatar--sm">{initials(user?.full_name)}</span>
+              <span className="user-menu__name">{user?.full_name?.split(' ')[0] ?? 'User'}</span>
+              <ChevronDown size={15} className={menuOpen ? 'rotate' : ''} />
+            </button>
+            {menuOpen && (
+              <div className="user-menu__dropdown">
+                <div className="user-menu__identity">
+                  <span className="avatar">{initials(user?.full_name)}</span>
+                  <div>
+                    <strong>{user?.full_name ?? 'User'}</strong>
+                    <span>{user?.email}</span>
+                  </div>
                 </div>
+                <div className="user-menu__role">
+                  <span className={`badge badge--${isOwner ? 'info' : 'neutral'}`}>
+                    {titleCase(user?.role ?? 'staff')}
+                  </span>
+                  <span className="muted">{business?.name}</span>
+                </div>
+                <button type="button" className="user-menu__logout" onClick={() => void logout()}>
+                  <LogOut size={16} /> Sign out
+                </button>
               </div>
-              <div className="user-menu__role">
-                <span className={`badge badge--${isOwner ? 'info' : 'neutral'}`}>
-                  {titleCase(user?.role ?? 'staff')}
-                </span>
-                <span className="muted">{business?.name}</span>
-              </div>
-              <button type="button" className="user-menu__logout" onClick={() => void logout()}>
-                <LogOut size={16} /> Sign out
-              </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </header>
 

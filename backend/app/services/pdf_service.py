@@ -2,6 +2,7 @@
 
 import io
 from datetime import date
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_RIGHT
@@ -19,6 +20,7 @@ from reportlab.platypus import (
     TableStyle,
 )
 
+from app.core.gst import collects_gst
 from app.models.business import Business
 from app.models.customer import Customer
 from app.models.invoice import Invoice
@@ -83,6 +85,12 @@ def generate_invoice_pdf(
     customer: Customer,
     payments: list | None = None,
 ) -> bytes:
+    registered = invoice.gst_registered if invoice.gst_registered is not None else bool(invoice.tax_amount)
+    show_tax = collects_gst(registered, invoice.gst_type)
+    is_composition = registered and invoice.gst_type == "composition"
+    title = "BILL OF SUPPLY" if is_composition else "TAX INVOICE" if registered else "INVOICE"
+    supplier_gstin = invoice.supplier_gstin if registered else None
+    customer_gstin = invoice.customer_gstin if registered else None
     st = _styles()
     buf = io.BytesIO()
     doc = SimpleDocTemplate(
@@ -104,7 +112,7 @@ def generate_invoice_pdf(
             [
                 Paragraph(business.name, st["title"]),
                 Paragraph(
-                    f"<b>INVOICE</b><br/>{invoice.invoice_number}",
+                    f"<b>{title}</b><br/>{invoice.invoice_number}",
                     ParagraphStyle("inv", parent=st["right"], fontSize=13,
                                    fontName="Helvetica-Bold", textColor=NAVY),
                 ),
@@ -117,7 +125,7 @@ def generate_invoice_pdf(
                             " ".join(filter(None, [business.city, business.state, business.pincode])),
                             f"Phone: {business.phone}" if business.phone else "",
                             f"Email: {business.email}" if business.email else "",
-                            f"GSTIN: {business.gstin}" if business.gstin else "",
+                            f"GSTIN: {escape(supplier_gstin)}" if supplier_gstin else "",
                             f"UPI: {business.upi_id}" if business.upi_id else "",
                         ] if p
                     ),
@@ -139,6 +147,10 @@ def generate_invoice_pdf(
     story += [header, Spacer(1, 6), HRFlowable(width="100%", thickness=1.2,
                                                 color=ACCENT), Spacer(1, 8)]
 
+    if is_composition:
+        story.append(Paragraph("Composition taxable person, not eligible to collect tax on supplies", st["small"]))
+        story.append(Spacer(1, 8))
+
     # ---- Bill to ----------------------------------------------------------
     bill_to = Table(
         [[
@@ -153,7 +165,7 @@ def generate_invoice_pdf(
                         " ".join(filter(None, [customer.city, customer.state, customer.pincode])),
                         f"Phone: {customer.phone}" if customer.phone else "",
                         f"Email: {customer.email}" if customer.email else "",
-                        f"GSTIN: {customer.gstin}" if customer.gstin else "",
+                        f"GSTIN: {escape(customer_gstin)}" if customer_gstin else "",
                     ] if p
                 ),
                 st["body"],
@@ -186,7 +198,7 @@ def generate_invoice_pdf(
         Paragraph("<b>Qty</b>", st["small"]),
         Paragraph("<b>Rate</b>", st["small"]),
         Paragraph("<b>Disc.</b>", st["small"]),
-        Paragraph("<b>GST</b>", st["small"]),
+        *([Paragraph("<b>GST</b>", st["small"])] if show_tax else []),
         Paragraph("<b>Amount</b>", st["small"]),
     ]]
     for idx, item in enumerate(invoice.items, 1):
@@ -194,18 +206,19 @@ def generate_invoice_pdf(
             str(idx),
             Paragraph(
                 f"{item.description}"
-                + (f"<br/><font size=7 color='#94a3b8'>HSN: {item.product.hsn_code}</font>"
-                   if getattr(item, "product", None) and getattr(item.product, "hsn_code", None)
+                + (f"<br/><font size=7 color='#475569'>HSN/SAC: {escape(item.hsn_code)}</font>"
+                   if registered and item.hsn_code
                    else ""),
                 st["small"],
             ),
             f"{float(item.quantity):g}",
             f"{float(item.unit_price):,.2f}",
             f"{float(item.discount_amount):,.2f}",
-            f"{float(item.gst_rate):g}%",
+            *([f"{float(item.gst_rate):g}%"] if show_tax else []),
             f"{float(item.line_total):,.2f}",
         ])
-    col_widths = [width * x for x in (0.05, 0.34, 0.08, 0.13, 0.12, 0.09, 0.19)]
+    fractions = (0.05, 0.34, 0.08, 0.13, 0.12, 0.09, 0.19) if show_tax else (0.05, 0.43, 0.08, 0.13, 0.12, 0.19)
+    col_widths = [width * fraction for fraction in fractions]
     table = Table(data, colWidths=col_widths, repeatRows=1)
     table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), NAVY),
@@ -227,11 +240,14 @@ def generate_invoice_pdf(
          Paragraph(f"{business.currency} {float(invoice.subtotal):,.2f}", st["total_value"])],
         [Paragraph("Item discounts", st["total_label"]),
          Paragraph(f"- {business.currency} {float(invoice.discount_amount):,.2f}", st["total_value"])],
-        [Paragraph("Taxable amount", st["total_label"]),
-         Paragraph(f"{business.currency} {float(invoice.taxable_amount):,.2f}", st["total_value"])],
-        [Paragraph("GST (total)", st["total_label"]),
-         Paragraph(f"{business.currency} {float(invoice.tax_amount):,.2f}", st["total_value"])],
     ]
+    if show_tax:
+        tot.extend([
+            [Paragraph("Taxable amount", st["total_label"]),
+             Paragraph(f"{business.currency} {float(invoice.taxable_amount):,.2f}", st["total_value"])],
+            [Paragraph("GST (total)", st["total_label"]),
+             Paragraph(f"{business.currency} {float(invoice.tax_amount):,.2f}", st["total_value"])],
+        ])
     totals_table = Table(tot, colWidths=[width * 0.55, width * 0.45])
     totals_table.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),

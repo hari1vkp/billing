@@ -1,17 +1,21 @@
 """Authentication and session/token management."""
 
 from datetime import datetime, timezone
+from secrets import token_urlsafe
 from typing import Optional
 
+import httpx
 import jwt
+from pydantic import TypeAdapter, EmailStr, ValidationError
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core import security
 from app.core.config import settings
 from app.models.business import Business
-from app.models.user import RefreshToken, User
-from app.schemas.auth import RegisterRequest, TokenResponse
+from app.models.user import GoogleIdentity, RefreshToken, User
+from app.schemas.auth import GoogleSignInRequest, GoogleTokenResponse, RegisterRequest, TokenResponse
 from app.services import audit_service
 
 
@@ -103,6 +107,8 @@ def register(db: Session, data: RegisterRequest) -> TokenResponse:
         email=data.email,
         phone=data.phone,
         gstin=data.gstin,
+        gst_registered=bool(data.gstin),
+        gst_type="regular" if data.gstin else None,
         upi_id=data.upi_id,
         upi_name=data.business_name.strip() if data.upi_id else None,
     )
@@ -120,6 +126,61 @@ def register(db: Session, data: RegisterRequest) -> TokenResponse:
     db.add(owner)
     db.flush()
     return _issue_tokens(db, owner)
+
+
+def _google_profile(code: str, origin: str) -> tuple[str, str]:
+    # The one-time code is bound to our client and the browser's authorized origin.
+    try:
+        with httpx.Client(timeout=8) as client:
+            token = client.post("https://oauth2.googleapis.com/token", data={
+                "code": code,
+                "client_id": settings.GOOGLE_CLIENT_ID,
+                "client_secret": settings.GOOGLE_CLIENT_SECRET,
+                "redirect_uri": origin,
+                "grant_type": "authorization_code",
+            })
+            token.raise_for_status()
+            profile = client.get("https://openidconnect.googleapis.com/v1/userinfo", headers={
+                "Authorization": f"Bearer {token.json()['access_token']}",
+            })
+            profile.raise_for_status()
+            claims = profile.json()
+        subject = claims["sub"]
+        if not isinstance(subject, str) or not 0 < len(subject) <= 255 or claims.get("email_verified") is not True:
+            raise ValueError("Invalid Google profile")
+        email = TypeAdapter(EmailStr).validate_python(claims["email"]).lower()
+    except (httpx.HTTPError, KeyError, TypeError, ValueError) as exc:
+        raise AuthError("Google could not verify this account. Try signing in again.") from exc
+    return subject, email
+
+
+def sign_in_with_google(db: Session, data: GoogleSignInRequest, origin: str) -> GoogleTokenResponse:
+    subject, email = _google_profile(data.code, origin)
+    identity = db.scalar(select(GoogleIdentity).where(GoogleIdentity.subject == subject))
+    if identity:
+        user = db.get(User, identity.user_id)
+        if not user or not user.is_active:
+            raise AuthError("This account is inactive")
+        return GoogleTokenResponse(**_issue_tokens(db, user).model_dump())
+
+    registration = data.registration
+    if not registration or not registration.terms_accepted:
+        raise AuthError("Create an account and accept the Terms and Privacy Notice first.")
+    # An email match never links Google to an existing password account.
+    try:
+        session = register(db, RegisterRequest(
+            business_name=registration.business_name,
+            owner_name=registration.owner_name,
+            email=email,
+            password=token_urlsafe(32),
+        ))
+        db.add(GoogleIdentity(subject=subject, user_id=session.user.id))
+        db.flush()
+    except IntegrityError as exc:
+        raise AuthError("An account already exists. Try signing in again.") from exc
+    except ValidationError as exc:
+        raise AuthError("Google returned an email that BillFlow cannot use.") from exc
+    return GoogleTokenResponse(**session.model_dump(), new_account=True)
 
 
 def refresh(

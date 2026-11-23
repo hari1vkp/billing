@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.core import security
 from app.core.database import get_db
 from app.core.deps import get_current_user, require_owner
+from app.core.gst import normalize_gstin
 from app.models.business import Business
 from app.models.user import User
 from app.schemas.auth import UserOut
@@ -38,6 +39,23 @@ def update_business(
     if not business:
         raise HTTPException(status_code=404, detail="Business not found")
     payload = data.model_dump(exclude_unset=True)
+    if {"gst_registered", "gstin", "gst_type"} & payload.keys():
+        legacy_gstin_update = "gstin" in payload and "gst_registered" not in payload and "gst_type" not in payload
+        registered = payload.get("gst_registered", business.gst_registered)
+        if legacy_gstin_update:
+            registered = bool((payload["gstin"] or "").strip())
+        gstin = gst_type = None
+        if registered:
+            try:
+                gstin = normalize_gstin(payload.get("gstin", business.gstin))
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
+            gst_type = payload.get("gst_type", business.gst_type)
+            if legacy_gstin_update and not gst_type:
+                gst_type = "regular"
+            if not gstin or not gst_type:
+                raise HTTPException(status_code=422, detail="GSTIN and registration type are required.")
+        payload.update(gst_registered=registered, gstin=gstin, gst_type=gst_type)
     for key, value in payload.items():
         setattr(business, key, value)
     if data.upi_id and not data.upi_name and not business.upi_name:

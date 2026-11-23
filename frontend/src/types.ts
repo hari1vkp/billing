@@ -32,6 +32,14 @@ export interface RegisterPayload {
   gstin?: string;
 }
 
+export interface GoogleRegistration {
+  business_name: string;
+  owner_name: string;
+  terms_accepted: boolean;
+}
+
+export type GstType = 'regular' | 'composition' | 'sez' | 'overseas';
+
 export interface Business {
   id: string;
   name: string;
@@ -43,6 +51,8 @@ export interface Business {
   state?: string | null;
   pincode?: string | null;
   gstin?: string | null;
+  gst_registered?: boolean;
+  gst_type?: GstType | null;
   logo_url?: string | null;
   upi_id?: string | null;
   upi_name?: string | null;
@@ -65,6 +75,8 @@ export type BusinessUpdate = Partial<Pick<
   | 'state'
   | 'pincode'
   | 'gstin'
+  | 'gst_registered'
+  | 'gst_type'
   | 'upi_id'
   | 'upi_name'
   | 'currency'
@@ -219,6 +231,7 @@ export interface InvoiceItem {
   invoice_id: string;
   product_id?: string | null;
   description: string;
+  hsn_code?: string | null;
   quantity: number;
   unit_price: number;
   discount_percent: number;
@@ -242,6 +255,8 @@ export interface Invoice {
   due_date?: string | null;
   status: InvoiceStatus;
   pricing_mode: PricingMode;
+  gst_registered?: boolean | null;
+  gst_type?: GstType | null;
   subtotal: number;
   discount_percent: number;
   discount_amount: number;
@@ -434,6 +449,7 @@ export interface AnalyticsResponse {
   total_customers: number;
   active_customers: number;
   sales_trend: TrendPoint[];
+  weekly_trend: TrendPoint[];
   payment_methods: MethodBreakdown[];
   top_products: TopProduct[];
   top_customers: TopCustomer[];

@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.deps import require_owner
 from app.models.user import User
-from app.schemas.analytics import AnalyticsResponse
+from app.schemas.analytics import AnalyticsResponse, OverviewMetrics
 from app.services import analytics_service
 
 router = APIRouter(prefix="/analytics", tags=["Business Analytics"])
@@ -27,6 +27,11 @@ def analytics(
 @router.get("/dashboard", response_model=AnalyticsResponse)
 def dashboard(user: User = Depends(require_owner), db: Session = Depends(get_db)):
     return analytics_service.build_analytics(db, user.business_id)
+
+
+@router.get("/overview", response_model=OverviewMetrics)
+def overview(user: User = Depends(require_owner), db: Session = Depends(get_db)):
+    return analytics_service.build_overview(db, user.business_id)
 
 
 @router.get("/reports/sales.csv")

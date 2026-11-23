@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { landingFor, readOnboarding, saveOnboarding, type Region } from '../onboarding/state';
 import { useNavigate } from 'react-router-dom';
 import {
   api,
@@ -18,28 +19,27 @@ import {
 import type {
   AuthUser,
   Business,
+  GoogleRegistration,
   LoginResponse,
   MessageResponse,
   RegisterPayload,
 } from '../types';
+
+type GoogleSignup = { details: GoogleRegistration; region: Region };
 
 interface AuthContextValue {
   user: AuthUser | null;
   business: Business | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (payload: RegisterPayload) => Promise<void>;
+  register: (payload: RegisterPayload, region: Region) => Promise<void>;
+  signInWithGoogle: (code: string, signup?: GoogleSignup) => Promise<void>;
   logout: () => Promise<void>;
   setBusiness: (business: Business | null) => void;
   refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-/** Every authenticated user starts in their own experience. */
-export function homeForRole(role?: string | null): string {
-  return role === 'owner' ? '/admin' : '/pos';
-}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -86,43 +86,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(
-    async (email: string, password: string) => {
-      const data = await api.post<LoginResponse>('/auth/login', { email, password });
-      setTokenResponse(data);
-      setUser({ ...data.user, business_name: data.user.business_name });
-      try {
-        const biz = await api.get<Business>('/business');
-        setBusiness(biz);
-        setUser((current) =>
-          current ? { ...current, business_name: current.business_name || biz.name } : current,
-        );
-      } catch {
-        // Business is best-effort; it is loaded again on the next page load.
-      }
-      navigate(homeForRole(data.user.role), { replace: true });
-    },
-    [navigate],
-  );
+  const establishSession = useCallback(async (data: LoginResponse, region?: Region) => {
+    if (region && !readOnboarding(data.user.id)) {
+      saveOnboarding(data.user.id, { region, step: 1, done: {} });
+    }
+    setTokenResponse(data);
+    const biz = await api.get<Business>('/business').catch(() => null);
+    setBusiness(biz);
+    setUser({ ...data.user, business_name: biz?.name ?? data.user.business_name });
+    navigate(landingFor(data.user), { replace: true });
+  }, [navigate]);
 
-  const register = useCallback(
-    async (payload: RegisterPayload) => {
-      const data = await api.post<LoginResponse>('/auth/register', payload);
-      setTokenResponse(data);
-      setUser(data.user);
-      try {
-        const biz = await api.get<Business>('/business');
-        setBusiness(biz);
-        setUser((current) =>
-          current ? { ...current, business_name: current.business_name || biz.name } : current,
-        );
-      } catch {
-        // ignore
-      }
-      navigate(homeForRole(data.user.role), { replace: true });
-    },
-    [navigate],
-  );
+  const login = useCallback(async (email: string, password: string) => {
+    const data = await api.post<LoginResponse>('/auth/login', { email, password });
+    await establishSession(data);
+  }, [establishSession]);
+
+  const register = useCallback(async (payload: RegisterPayload, region: Region) => {
+    const data = await api.post<LoginResponse>('/auth/register', payload);
+    await establishSession(data, region);
+  }, [establishSession]);
+
+  const signInWithGoogle = useCallback(async (code: string, signup?: GoogleSignup) => {
+    const data = await api.signInWithGoogle(code, signup?.details);
+    await establishSession(data, data.new_account ? signup?.region : undefined);
+  }, [establishSession]);
 
   const logout = useCallback(async () => {
     const refreshToken = getRefreshToken();
@@ -146,11 +134,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       login,
       register,
+      signInWithGoogle,
       logout,
       setBusiness,
       refreshProfile,
     }),
-    [user, business, loading, login, register, logout, refreshProfile],
+    [user, business, loading, login, register, signInWithGoogle, logout, refreshProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

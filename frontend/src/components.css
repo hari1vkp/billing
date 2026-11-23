@@ -1,0 +1,275 @@
+/* Shared components consume the same tokens in both themes. */
+::selection {
+  background: var(--color-lavender);
+  color: var(--color-plum);
+}
+
+body {
+  letter-spacing: -.011em;
+  line-height: 1.5;
+}
+
+.ds-title,
+.page-title,
+.auth-form-header h2,
+.modal__title,
+.drawer__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.ds-title,
+.page-title { font-size: clamp(28px, 4vw, var(--text-2xl)); }
+
+.card-title,
+.public-hero h1,
+.pos-cart__head h2,
+.pos-catalog__head h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -.03em;
+}
+
+.ds-card,
+.card,
+.dashboard .dashboard-metric,
+.dashboard .dashboard-panel {
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+}
+
+.card > .table-scroll:first-child {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+
+.card > .table-scroll:last-child {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+.modal,
+.drawer {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-floating);
+}
+
+.btn,
+.btn-primary,
+.btn-secondary,
+.btn-brand,
+.btn-destructive {
+  border-radius: var(--radius-button);
+  font-size: var(--text-sm);
+}
+
+.btn--md,
+.btn--lg { min-height: var(--control-height); }
+
+.btn--sm { font-size: var(--text-xs); }
+
+.btn.btn--primary,
+.btn-primary {
+  background: var(--color-foreground);
+  color: var(--color-surface);
+  border-color: transparent;
+}
+
+.btn.btn--primary:hover:not(:disabled),
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 89%, var(--surface));
+  box-shadow: var(--shadow-sm);
+}
+
+.btn.btn--secondary,
+.btn-secondary {
+  background: var(--color-secondary);
+  color: var(--color-secondary-foreground);
+  border-color: var(--color-border-strong);
+}
+
+.btn.btn--secondary:hover:not(:disabled),
+.btn-secondary:hover:not(:disabled) { background: var(--subtle); }
+
+.btn-brand {
+  background: var(--color-primary);
+  border-color: transparent;
+  color: var(--color-primary-foreground);
+}
+
+.btn-brand:hover:not(:disabled) { background: var(--color-primary-hover); }
+
+.btn.btn--danger,
+.btn-destructive { color: var(--color-destructive-foreground); }
+
+.input,
+.ds-input {
+  border-radius: var(--radius-input);
+  font-size: var(--text-sm);
+}
+
+.input:not(.textarea),
+.ds-input:not(.textarea) { min-height: var(--control-height); }
+
+.item-table .input,
+.data-table .input { min-height: 36px; }
+
+.input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus-halo);
+}
+
+.badge,
+.badge-soft,
+.badge-brand,
+.badge-volt,
+.badge-destructive {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.badge--success,
+.badge--neutral,
+.badge-soft {
+  background: var(--subtle);
+  color: var(--text);
+  border-color: transparent;
+}
+
+.badge--info,
+.badge-brand {
+  background: var(--color-lavender);
+  color: var(--color-plum);
+  border-color: transparent;
+}
+
+.badge--warning,
+.badge-volt {
+  background: var(--color-volt);
+  color: var(--color-volt-ink);
+  border-color: transparent;
+}
+
+.badge--danger,
+.badge-destructive {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  border-color: transparent;
+}
+
+.data-table th {
+  background: var(--surface);
+  color: var(--color-muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .045em;
+}
+
+.data-table tbody tr:hover { background: var(--canvas); }
+
+.data-table:not(.data-table--compact):not(.item-table) td { padding: var(--space-4); }
+
+.admin-tabs,
+.admin-tab { border-radius: var(--radius-nav); }
+
+.admin-tab--active {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  box-shadow: none;
+}
+
+.topbar-search {
+  width: clamp(140px, 17vw, 250px);
+  border-radius: var(--radius-input);
+}
+
+.nav-item { border-radius: var(--radius-nav); }
+
+.nav-item--active,
+.nav-item--active:hover { color: var(--color-primary-hover); }
+.nav-item--active::before { content: none; }
+
+.topbar__activity,
+.topbar__pos { flex-shrink: 0; }
+
+.topbar__create { white-space: nowrap; }
+
+.theme-toggle { border-radius: var(--radius-pill); }
+
+.pos-topbar .theme-toggle {
+  color: var(--on-dark);
+}
+
+.pos-topbar .theme-toggle:hover:not(:disabled) {
+  color: var(--on-dark);
+  background: var(--on-dark-hover);
+  border-color: var(--on-dark-rule);
+}
+
+.checkout-upi__qr,
+.qr-card__image,
+.public-qr img { background: var(--qr-paper); }
+
+.icon-btn--warning:hover,
+.public-card__icon--amber,
+.import-uncertain { color: var(--color-volt-ink); }
+
+.ai-step--active .ai-step__num { color: var(--color-primary-foreground); }
+.ai-step--done .ai-step__num { color: var(--surface); }
+.pos-topbar .avatar,
+.auth-logo .brand-mark--light { color: var(--color-primary-foreground); }
+
+@media (max-width: 640px) {
+  .topbar .topbar__pos {
+    width: 36px;
+    padding-inline: 0;
+    min-height: 36px;
+    border-radius: var(--radius-pill);
+  }
+
+  .topbar .topbar__pos > svg { display: block; }
+  .topbar__pos > span,
+  .topbar__create .create-long { display: none; }
+
+  .topbar .topbar__create {
+    gap: 4px;
+    min-height: 36px;
+    padding-inline: 10px;
+    font-size: var(--text-xs);
+  }
+
+  .topbar .theme-toggle,
+  .topbar .topbar__activity { width: 32px; }
+  .topbar__right { gap: 4px; }
+}
+
+@media (max-width: 480px) {
+  .topbar__titles { display: none; }
+  .topbar .user-menu__trigger > svg { display: none; }
+  .modal, .drawer { border-radius: 24px 24px 0 0; }
+}
+
+.auth-form-header > .theme-toggle { float: right; margin-left: var(--space-2); }
+
+.pos-topbar__account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .input { transition: none; }
+}

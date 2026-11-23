@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AdminLayout } from './components/Layout';
 import { StaffLayout } from './components/StaffLayout';
 import { Loader } from './components/UI';
-import { homeForRole, useAuth } from './context/AuthContext';
+import { useAuth } from './context/AuthContext';
 import { Login } from './pages/Login';
 import { PublicPayment } from './pages/PublicPayment';
 import { Dashboard } from './pages/Dashboard';
@@ -18,6 +18,12 @@ import { Settings } from './pages/Settings';
 import { POS } from './pages/POS';
 import { StaffStock } from './pages/StaffStock';
 import { Suppliers } from './pages/Suppliers';
+import { Register } from './onboarding/Register';
+import { Setup } from './onboarding/Setup';
+import { Welcome } from './onboarding/Welcome';
+import { ReferencePage, WorkspaceShortcut } from './onboarding/ReferencePages';
+import { landingFor } from './onboarding/state';
+import './onboarding/onboarding.css';
 
 function FullPageLoader() {
   return (
@@ -44,7 +50,7 @@ function RoleRedirect() {
   const { user, loading } = useAuth();
   if (loading) return <FullPageLoader />;
   if (!user) return <Navigate to="/login" replace />;
-  return <Navigate to={homeForRole(user.role)} replace />;
+  return <Navigate to={landingFor(user)} replace />;
 }
 
 export default function App() {
@@ -52,6 +58,10 @@ export default function App() {
     <Routes>
       {/* Public */}
       <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/terms" element={<ReferencePage page="terms" />} />
+      <Route path="/privacy" element={<ReferencePage page="privacy" />} />
+      <Route path="/guide" element={<ReferencePage page="guide" />} />
       <Route path="/pay/:token" element={<PublicPayment />} />
       <Route path="/" element={<RoleRedirect />} />
 
@@ -67,6 +77,11 @@ export default function App() {
         <Route path="/pos/stock" element={<StaffStock />} />
       </Route>
 
+      <Route element={<ProtectedRoute><OwnerRoute><Outlet /></OwnerRoute></ProtectedRoute>}>
+        <Route path="/setup" element={<Setup />} />
+        <Route path="/workspace/:slug" element={<WorkspaceShortcut />} />
+      </Route>
+
       {/* Owner management experience */}
       <Route
         element={
@@ -77,6 +92,7 @@ export default function App() {
           </ProtectedRoute>
         }
       >
+        <Route path="/welcome" element={<Welcome />} />
         <Route path="/admin" element={<Dashboard />} />
         <Route path="/admin/billing" element={<Billing />} />
         <Route path="/admin/inventory" element={<Inventory />} />

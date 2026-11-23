@@ -7,6 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.security import generate_public_invoice_token
+from app.core.gst import collects_gst
+from app.models.business import Business
 from app.models.customer import Customer
 from app.models.invoice import Invoice, InvoiceItem
 from app.models.product import Product
@@ -35,6 +37,9 @@ def _build_items(
     business_id,
     item_dtos: list[InvoiceItemCreate],
     pricing_mode: str = "retail",
+    *,
+    gst_registered: bool,
+    gst_type: str | None,
 ) -> list[InvoiceItem]:
     """Build line items with the price derived from the selected pricing mode.
 
@@ -46,6 +51,7 @@ def _build_items(
     """
     items: list[InvoiceItem] = []
     is_wholesale = pricing_mode == "wholesale"
+    charge_gst = collects_gst(gst_registered, gst_type)
     for idx, dto in enumerate(item_dtos):
         product = None
         if dto.product_id:
@@ -82,7 +88,9 @@ def _build_items(
             unit_price = money(dto.unit_price) if dto.unit_price is not None else 0.0
 
         gst_rate = dto.gst_rate
-        if gst_rate is None:
+        if not charge_gst:
+            gst_rate = 0
+        elif gst_rate is None:
             gst_rate = float(product.gst_rate) if product else 0.0
 
         base = money(Decimal(str(dto.quantity)) * Decimal(str(unit_price)))
@@ -95,6 +103,7 @@ def _build_items(
             InvoiceItem(
                 product_id=product.id if product else None,
                 description=description,
+                hsn_code=product.hsn_code if product and gst_registered else None,
                 quantity=dto.quantity,
                 unit_price=unit_price,
                 wholesale_discount_percent=wholesale_discount,
@@ -190,6 +199,9 @@ def calculate_quote(
     Uses the same line-item engine as invoice creation so the amount shown on
     the checkout QR always matches the amount recorded in PostgreSQL.
     """
+    business = db.get(Business, business_id)
+    if not business:
+        raise NotFoundError("Business not found")
     draft = Invoice(
         business_id=business_id,
         status="unpaid",
@@ -198,8 +210,10 @@ def calculate_quote(
         pricing_mode=pricing_mode,
         items=[],
     )
-    for item in _build_items(db, business_id, items, pricing_mode):
-        draft.items.append(item)
+    draft.items.extend(_build_items(
+        db, business_id, items, pricing_mode,
+        gst_registered=business.gst_registered, gst_type=business.gst_type,
+    ))
     recalculate(draft)
     return {
         "subtotal": float(draft.subtotal),
@@ -211,13 +225,12 @@ def calculate_quote(
 
 
 def create_invoice(db: Session, business_id: str, user_id: str, data: InvoiceCreate) -> Invoice:
-    from app.models.business import Business
-
     business = db.get(Business, business_id)
     if not business:
         raise NotFoundError("Business not found")
 
     customer_id = _resolve_customer(db, business_id, data.customer_id)
+    customer = db.get(Customer, customer_id)
     repo = InvoiceRepository(db)
     issue_date = data.issue_date or date.today()
     # Default payment terms: 15 days.
@@ -266,11 +279,19 @@ def create_invoice(db: Session, business_id: str, user_id: str, data: InvoiceCre
         public_token=generate_public_invoice_token(),
         created_by=user_id,
         paid_amount=0,
+        gst_registered=business.gst_registered,
+        gst_type=business.gst_type if business.gst_registered else None,
+        supplier_gstin=business.gstin if business.gst_registered else None,
+        customer_gstin=customer.gstin if business.gst_registered else None,
     )
     db.add(invoice)
     db.flush()
 
-    for item in _build_items(db, business_id, data.items, data.pricing_mode):
+    items = _build_items(
+        db, business_id, data.items, data.pricing_mode,
+        gst_registered=business.gst_registered, gst_type=invoice.gst_type,
+    )
+    for item in items:
         item.invoice_id = invoice.id
         db.add(item)
     db.flush()
@@ -314,6 +335,12 @@ def update_invoice(
     payload = data.model_dump(exclude_unset=True)
     items_dto = payload.pop("items", None)
 
+    # Use the invoice's original tax profile when editing existing records.
+    registered = invoice.gst_registered if invoice.gst_registered is not None else bool(invoice.tax_amount)
+    if payload.get("customer_id") and payload["customer_id"] != invoice.customer_id:
+        customer_id = _resolve_customer(db, business_id, payload["customer_id"])
+        invoice.customer_gstin = db.get(Customer, customer_id).gstin if registered else None
+
     for key, value in payload.items():
         setattr(invoice, key, value)
 
@@ -323,7 +350,8 @@ def update_invoice(
         item_dtos = [InvoiceItemCreate.model_validate(item) for item in items_dto]
         # Rebuild with the invoice's effective mode (the edit may change it).
         new_items = _build_items(
-            db, business_id, item_dtos, invoice.pricing_mode or "retail"
+            db, business_id, item_dtos, invoice.pricing_mode or "retail",
+            gst_registered=registered, gst_type=invoice.gst_type,
         )
         repo.replace_items(invoice, new_items)
         db.refresh(invoice, ["items"])

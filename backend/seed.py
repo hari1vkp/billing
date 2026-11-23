@@ -47,6 +47,8 @@ def main():
             state="Maharashtra",
             pincode="440012",
             gstin="27AABCS1234M1ZP",
+            gst_registered=True,
+            gst_type="regular",
             upi_id="shreeganesh@okhdfcbank",
             upi_name="Shree Ganesh Traders",
             invoice_prefix="SGT",

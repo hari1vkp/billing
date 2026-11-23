@@ -10,8 +10,10 @@ import {
   Search,
   Wrench,
 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { collectsGst, isGstRegistered } from '../gst';
 import {
   Badge,
   Button,
@@ -56,6 +58,9 @@ function ProductForm({
   currency: string;
   onSaved: () => void;
 }) {
+  const { business } = useAuth();
+  const registered = isGstRegistered(business);
+  const chargeGst = collectsGst(registered, business?.gst_type);
   const [form, setForm] = useState<ProductInput>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -106,13 +111,13 @@ function ProductForm({
       name: form.name.trim(),
       sku: form.sku?.trim() || undefined,
       barcode: form.barcode?.trim() || undefined,
-      hsn_code: form.hsn_code?.trim() || undefined,
+      hsn_code: registered ? form.hsn_code?.trim() || undefined : undefined,
       price: Number(form.price) || 0,
       wholesale_discount_percent: Math.min(
         100,
         Math.max(0, Number(form.wholesale_discount_percent) || 0),
       ),
-      gst_rate: Number(form.gst_rate) || 0,
+      gst_rate: chargeGst ? Number(form.gst_rate) || 0 : initial ? undefined : defaultGst,
       stock: form.is_service ? 0 : Number(form.stock) || 0,
       track_inventory: form.is_service ? false : Boolean(form.track_inventory),
       low_stock_threshold: Number(form.low_stock_threshold) || 0,
@@ -137,7 +142,7 @@ function ProductForm({
       open={open}
       onClose={onClose}
       title={initial ? 'Edit product' : 'Add a product'}
-      subtitle="Set pricing, GST and inventory preferences."
+      subtitle={chargeGst ? 'Set pricing, GST and inventory preferences.' : 'Set pricing and inventory preferences.'}
       size="lg"
       footer={
         <>
@@ -168,19 +173,23 @@ function ProductForm({
           <Textarea rows={2} value={form.description ?? ''} placeholder="Short description…"
             onChange={(e) => set('description', e.target.value)} />
         </Field>
-        <div className="form-grid form-grid--3">
+        <div className={`form-grid ${chargeGst ? 'form-grid--3' : registered ? 'form-grid--2' : ''}`}>
           <Field label="Price" required>
             <Input type="number" min="0" step="0.01" required value={form.price ?? 0}
               onChange={(e) => set('price', e.target.value)} />
           </Field>
-          <Field label="GST rate (%)">
-            <Input type="number" min="0" max="100" step="0.01" value={form.gst_rate ?? 0}
-              onChange={(e) => set('gst_rate', e.target.value)} />
-          </Field>
-          <Field label="HSN code">
-            <Input value={form.hsn_code ?? ''} placeholder="6109"
-              onChange={(e) => set('hsn_code', e.target.value)} />
-          </Field>
+          {chargeGst && (
+            <Field label="GST rate (%)">
+              <Input type="number" min="0" max="100" step="0.01" value={form.gst_rate ?? 0}
+                onChange={(e) => set('gst_rate', e.target.value)} />
+            </Field>
+          )}
+          {registered && (
+            <Field label="HSN/SAC code">
+              <Input value={form.hsn_code ?? ''} placeholder="6109"
+                onChange={(e) => set('hsn_code', e.target.value)} />
+            </Field>
+          )}
         </div>
         <div className="form-grid form-grid--2">
           <Field label="Wholesale Discount (%)" hint="Applied to the retail price for wholesale bills (0–100).">
@@ -229,10 +238,13 @@ function ProductForm({
 
 export function Products({ embedded = false }: { embedded?: boolean }) {
   const { business } = useAuth();
+  const registered = isGstRegistered(business);
+  const chargeGst = collectsGst(registered, business?.gst_type);
   const currency = business?.currency ?? 'INR';
   const [queryInput, setQueryInput] = useState('');
   const [query, setQuery] = useState('');
-  const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const lowStockOnly = searchParams.get('low_stock_only') === 'true';
   const [page, setPage] = useState(1);
   const [products, setProducts] = useState<Product[]>([]);
   const [meta, setMeta] = useState({ total: 0, pages: 1, page_size: PAGE_SIZE });
@@ -269,6 +281,14 @@ export function Products({ embedded = false }: { embedded?: boolean }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  function toggleLowStock() {
+    const params = new URLSearchParams(searchParams);
+    if (lowStockOnly) params.delete('low_stock_only');
+    else params.set('low_stock_only', 'true');
+    setPage(1);
+    setSearchParams(params, { replace: true });
+  }
 
   async function toggleArchive() {
     if (!archiveTarget) return;
@@ -313,12 +333,14 @@ export function Products({ embedded = false }: { embedded?: boolean }) {
         <div className="filter-bar__search">
           <Search size={17} />
           <Input value={queryInput} onChange={(e) => setQueryInput(e.target.value)}
-            placeholder="Search by name, SKU, barcode or HSN…" aria-label="Search products" />
+            placeholder={registered ? 'Search by name, SKU, barcode or HSN/SAC…' : 'Search by name, SKU or barcode…'}
+            aria-label="Search products" />
         </div>
         <button
           type="button"
           className={`toggle-chip ${lowStockOnly ? 'toggle-chip--active' : ''}`}
-          onClick={() => { setLowStockOnly((value) => !value); setPage(1); }}
+          aria-pressed={lowStockOnly}
+          onClick={toggleLowStock}
         >
           <AlertTriangle size={15} /> Low stock only
         </button>
@@ -335,9 +357,9 @@ export function Products({ embedded = false }: { embedded?: boolean }) {
                 <thead>
                   <tr>
                     <th>Product</th>
-                    <th>SKU / Barcode / HSN</th>
+                    <th>{registered ? 'SKU / Barcode / HSN/SAC' : 'SKU / Barcode'}</th>
                     <th className="text-right">Price</th>
-                    <th className="text-right">GST</th>
+                    {chargeGst && <th className="text-right">GST</th>}
                     <th>Stock</th>
                     <th>Type</th>
                     <th>Status</th>
@@ -361,7 +383,7 @@ export function Products({ embedded = false }: { embedded?: boolean }) {
                       <td>
                         <strong className="small mono">{product.sku || '—'}</strong>
                         <small className="cell-sub">Barcode: {product.barcode || '—'}</small>
-                        <small className="cell-sub">HSN: {product.hsn_code || '—'}</small>
+                        {registered && <small className="cell-sub">HSN/SAC: {product.hsn_code || '—'}</small>}
                       </td>
                       <td className="text-right strong">
                         {money(product.price, currency)}
@@ -375,7 +397,7 @@ export function Products({ embedded = false }: { embedded?: boolean }) {
                           )}
                         </small>
                       </td>
-                      <td className="text-right">{product.gst_rate}%</td>
+                      {chargeGst && <td className="text-right">{product.gst_rate}%</td>}
                       <td>
                         {product.is_service ? (
                           <span className="muted">Not tracked</span>

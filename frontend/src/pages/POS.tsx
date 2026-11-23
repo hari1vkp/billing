@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { collectsGst, isGstRegistered } from '../gst';
 import { CheckoutModal } from '../components/CheckoutModal';
 import {
   Badge,
@@ -106,6 +107,7 @@ function clearEditableValue(target: HTMLElement | null) {
 
 export function POS() {
   const { business } = useAuth();
+  const chargeGst = collectsGst(isGstRegistered(business), business?.gst_type);
   const currency = business?.currency ?? 'INR';
   const toast = useToast();
 
@@ -394,7 +396,7 @@ export function POS() {
       const taxable = base - discount;
       subtotal += base;
       itemDiscount += discount;
-      tax += taxable * ((line.product.gst_rate || 0) / 100);
+      if (chargeGst) tax += taxable * ((line.product.gst_rate || 0) / 100);
     });
     const afterTax = subtotal - itemDiscount + tax;
     const discount = afterTax * (Math.min(100, Math.max(0, Number(invoiceDiscount) || 0)) / 100);
@@ -406,7 +408,7 @@ export function POS() {
       total: afterTax - discount,
       units: cart.reduce((sum, line) => sum + line.quantity, 0),
     };
-  }, [cart, invoiceDiscount, pricingMode]);
+  }, [cart, invoiceDiscount, pricingMode, chargeGst]);
 
   // Opening checkout does not touch the database. The invoice, payment and
   // stock movements are created only when the cashier presses Complete Sale.
@@ -532,7 +534,7 @@ export function POS() {
                         </span>
                         <span className="product-tile__bottom">
                           <strong>{money(effectiveUnitPrice(product, pricingMode), currency)}</strong>
-                          <small>{product.gst_rate}% GST</small>
+                          {chargeGst && <small>{product.gst_rate}% GST</small>}
                         </span>
                         {pricingMode === 'wholesale' && (
                           <span className="wholesale-price">
@@ -663,14 +665,14 @@ export function POS() {
                 const unitPrice = effectiveUnitPrice(line.product, pricingMode);
                 const base = unitPrice * line.quantity;
                 const discount = base * (line.discount_percent / 100);
-                const lineTotal = base - discount + (base - discount) * ((line.product.gst_rate || 0) / 100);
+                const lineTotal = (base - discount) * (1 + (chargeGst ? (line.product.gst_rate || 0) / 100 : 0));
                 return (
                   <div className="cart-row" key={line.product.id}>
                     <div className="cart-row__top">
                       <div className="cart-row__name">
                         <strong>{line.product.name}</strong>
                         <small>
-                          {money(unitPrice, currency)} · {line.product.gst_rate}% GST
+                          {money(unitPrice, currency)}{chargeGst && ` · ${line.product.gst_rate}% GST`}
                         </small>
                         {pricingMode === 'wholesale' && (
                           <small className="wholesale-price">
@@ -742,7 +744,7 @@ export function POS() {
           <div className="pos-totals">
             <div className="pos-totals__row"><span>Subtotal</span><strong>{money(totals.subtotal, currency)}</strong></div>
             <div className="pos-totals__row"><span>Item discounts</span><strong>− {money(totals.itemDiscount, currency)}</strong></div>
-            <div className="pos-totals__row"><span>GST</span><strong>{money(totals.tax, currency)}</strong></div>
+            {chargeGst && <div className="pos-totals__row"><span>GST</span><strong>{money(totals.tax, currency)}</strong></div>}
             <div className="pos-totals__row pos-totals__row--input">
               <label htmlFor="pos-invoice-discount">Invoice discount (%)</label>
               <input

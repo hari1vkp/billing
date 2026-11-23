@@ -2,6 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
+from app.core.gst import GstType
 from app.schemas.common import ORMModel
 
 
@@ -15,7 +16,9 @@ class BusinessOut(ORMModel):
     city: str | None = None
     state: str | None = None
     pincode: str | None = None
+    gst_registered: bool = False
     gstin: str | None = None
+    gst_type: GstType | None = None
     logo_url: str | None = None
     upi_id: str | None = None
     upi_name: str | None = None
@@ -36,7 +39,9 @@ class BusinessUpdate(BaseModel):
     city: str | None = None
     state: str | None = None
     pincode: str | None = None
+    gst_registered: bool = False
     gstin: str | None = None
+    gst_type: GstType | None = None
     upi_id: str | None = None
     upi_name: str | None = None
     currency: str | None = Field(default=None, min_length=3, max_length=3)

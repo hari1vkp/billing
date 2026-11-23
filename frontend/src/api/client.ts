@@ -1,4 +1,4 @@
-import type { LoginResponse, QueryValue } from '../types';
+import type { GoogleRegistration, LoginResponse, QueryValue } from '../types';
 import { getBackendUrl, isTauri } from '../tauri';
 
 const BASE_URL = '/api/v1';
@@ -63,6 +63,7 @@ export const tokenStore = {
 function isAuthPath(path: string): boolean {
   return (
     path.startsWith('/auth/login') ||
+    path.startsWith('/auth/google') ||
     path.startsWith('/auth/register') ||
     path.startsWith('/auth/refresh')
   );
@@ -194,6 +195,14 @@ export const api = {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     return parseResponse<T>(response);
+  },
+  signInWithGoogle: async (code: string, registration?: GoogleRegistration) => {
+    const response = await fetchWithAuth('/auth/google', {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XmlHttpRequest' },
+      body: JSON.stringify({ code, registration }),
+    });
+    return parseResponse<LoginResponse & { new_account: boolean }>(response);
   },
   patch: async <T>(path: string, body?: unknown): Promise<T> => {
     const response = await fetchWithAuth(path, {

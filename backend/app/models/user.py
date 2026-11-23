@@ -25,6 +25,15 @@ class User(BaseModel):
     )
 
 
+class GoogleIdentity(BaseModel):
+    __tablename__ = "google_identities"
+
+    subject: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+
+
 class RefreshToken(BaseModel):
     """Server-side refresh token store. Only SHA-256 hashes are persisted."""
 

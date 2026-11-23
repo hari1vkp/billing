@@ -2,10 +2,13 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.config import settings
 from app.core.deps import get_current_user
 from app.models.user import User
 from app.schemas.auth import (
     ChangePasswordRequest,
+    GoogleSignInRequest,
+    GoogleTokenResponse,
     LoginRequest,
     RefreshRequest,
     RegisterRequest,
@@ -39,6 +42,24 @@ def login(data: LoginRequest, request: Request, db: Session = Depends(get_db)):
         return auth_service.login(db, data.email, data.password, ua, ip)
     except auth_service.AuthError as exc:
         raise HTTPException(status_code=401, detail=str(exc))
+
+
+@router.get("/google/config")
+def google_config() -> dict[str, str]:
+    return {"client_id": settings.GOOGLE_CLIENT_ID if settings.GOOGLE_CLIENT_SECRET else ""}
+
+
+@router.post("/google", response_model=GoogleTokenResponse)
+def google_sign_in(data: GoogleSignInRequest, request: Request, db: Session = Depends(get_db)):
+    if not (settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET):
+        raise HTTPException(status_code=503, detail="Google sign-in is not configured")
+    origin = request.headers.get("origin", "")
+    if origin not in settings.cors_origins_list or request.headers.get("x-requested-with") != "XmlHttpRequest":
+        raise HTTPException(status_code=403, detail="Invalid Google sign-in origin")
+    try:
+        return auth_service.sign_in_with_google(db, data, origin)
+    except auth_service.AuthError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.post("/refresh", response_model=TokenResponse)

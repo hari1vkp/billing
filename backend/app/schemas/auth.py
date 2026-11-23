@@ -1,7 +1,9 @@
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, StringConstraints, field_validator
 
+from app.core.gst import normalize_gstin
 from app.schemas.common import ORMModel
 
 
@@ -38,6 +40,11 @@ class RegisterRequest(BaseModel):
     upi_id: str | None = Field(default=None, max_length=120)
     gstin: str | None = Field(default=None, max_length=20)
 
+    @field_validator("gstin")
+    @classmethod
+    def validate_gstin(cls, value: str | None) -> str | None:
+        return normalize_gstin(value)
+
     @field_validator("email")
     @classmethod
     def lower_email(cls, v: str) -> str:
@@ -51,6 +58,21 @@ class AuthUser(ORMModel):
     email: str
     role: str
     business_name: str | None = None
+
+
+class GoogleRegistration(BaseModel):
+    business_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=200)]
+    owner_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=150)]
+    terms_accepted: bool
+
+
+class GoogleSignInRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=4096)
+    registration: GoogleRegistration | None = None
+
+
+class GoogleTokenResponse(TokenResponse):
+    new_account: bool = False
 
 
 class ChangePasswordRequest(BaseModel):

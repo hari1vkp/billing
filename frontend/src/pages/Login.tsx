@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { Link, Navigate } from 'react-router-dom';
 import {
   ArrowRight,
   BarChart3,
@@ -13,52 +13,29 @@ import {
   Sparkles,
   Wallet,
 } from 'lucide-react';
-import { homeForRole, useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
+import { landingFor } from '../onboarding/state';
+import { GoogleButton } from '../onboarding/GoogleButton';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { ApiError } from '../api/client';
 import { Button, Field, Input } from '../components/UI';
-import type { RegisterPayload } from '../types';
 
 export function Login() {
-  const { login, register, user, loading: authLoading } = useAuth();
-  const navigate = useNavigate();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const { login, user, loading: authLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [form, setForm] = useState<RegisterPayload>({
-    business_name: '',
-    owner_name: '',
-    email: '',
-    password: '',
-    phone: '',
-    upi_id: '',
-    gstin: '',
-  });
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (!authLoading && user) navigate(homeForRole(user.role), { replace: true });
-  }, [authLoading, user, navigate]);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (submitting || googleBusy) return;
     setError('');
     setSubmitting(true);
     try {
-      if (mode === 'login') {
-        await login(email.trim(), password);
-      } else {
-        await register({
-          ...form,
-          business_name: form.business_name.trim(),
-          owner_name: form.owner_name.trim(),
-          email: form.email.trim(),
-          ...(form.phone?.trim() ? { phone: form.phone.trim() } : {}),
-          ...(form.upi_id?.trim() ? { upi_id: form.upi_id.trim() } : {}),
-          ...(form.gstin?.trim() ? { gstin: form.gstin.trim() } : {}),
-        });
-      }
+      await login(email.trim(), password);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Unable to sign in. Please try again.');
     } finally {
@@ -67,13 +44,12 @@ export function Login() {
   }
 
   function fillDemo() {
-    setMode('login');
     setEmail('demo@billingapp.com');
     setPassword('Demo@1234');
     setError('');
   }
 
-  if (!authLoading && user) return <Navigate to={homeForRole(user.role)} replace />;
+  if (!authLoading && user) return <Navigate to={landingFor(user)} replace />;
 
   return (
     <div className="auth-page">
@@ -154,39 +130,9 @@ export function Login() {
           </div>
 
           <div className="auth-form-header">
-            <h2>{mode === 'login' ? 'Welcome back' : 'Create your workspace'}</h2>
-            <p>
-              {mode === 'login'
-                ? 'Sign in to continue to your dashboard.'
-                : 'Start managing billing and payments in minutes.'}
-            </p>
-          </div>
-
-          <div className="auth-tabs" role="tablist" aria-label="Authentication mode">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'login'}
-              className={mode === 'login' ? 'is-active' : ''}
-              onClick={() => {
-                setMode('login');
-                setError('');
-              }}
-            >
-              Sign in
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'register'}
-              className={mode === 'register' ? 'is-active' : ''}
-              onClick={() => {
-                setMode('register');
-                setError('');
-              }}
-            >
-              Register
-            </button>
+            <ThemeToggle />
+            <h2>Welcome back</h2>
+            <p>Sign in to continue to your workspace.</p>
           </div>
 
           {error && (
@@ -196,29 +142,6 @@ export function Login() {
           )}
 
           <form className="auth-form" onSubmit={onSubmit}>
-            {mode === 'register' && (
-              <>
-                <div className="form-grid form-grid--2">
-                  <Field label="Business name" required>
-                    <Input
-                      required
-                      value={form.business_name}
-                      onChange={(e) => setForm({ ...form, business_name: e.target.value })}
-                      placeholder="Acme Traders"
-                    />
-                  </Field>
-                  <Field label="Owner name" required>
-                    <Input
-                      required
-                      value={form.owner_name}
-                      onChange={(e) => setForm({ ...form, owner_name: e.target.value })}
-                      placeholder="Jane Doe"
-                    />
-                  </Field>
-                </div>
-              </>
-            )}
-
             <Field label="Email address" required>
               <div className="input-with-icon">
                 <Mail size={16} />
@@ -226,31 +149,22 @@ export function Login() {
                   type="email"
                   required
                   autoComplete="email"
-                  value={mode === 'login' ? email : form.email}
-                  onChange={(e) =>
-                    mode === 'login'
-                      ? setEmail(e.target.value)
-                      : setForm({ ...form, email: e.target.value })
-                  }
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
                   placeholder="you@company.com"
                 />
               </div>
             </Field>
 
-            <Field label="Password" required hint={mode === 'register' ? 'At least 8 characters' : undefined}>
+            <Field label="Password" required>
               <div className="input-with-icon input-with-icon--password">
                 <LockKeyhole size={16} />
                 <Input
                   type={showPassword ? 'text' : 'password'}
                   required
-                  minLength={mode === 'register' ? 8 : 1}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  value={mode === 'login' ? password : form.password}
-                  onChange={(e) =>
-                    mode === 'login'
-                      ? setPassword(e.target.value)
-                      : setForm({ ...form, password: e.target.value })
-                  }
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
                   placeholder="••••••••"
                 />
                 <button
@@ -266,39 +180,13 @@ export function Login() {
               </div>
             </Field>
 
-            {mode === 'register' && (
-              <div className="form-grid form-grid--2">
-                <Field label="Phone">
-                  <Input
-                    value={form.phone ?? ''}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    placeholder="+91 98765 43210"
-                  />
-                </Field>
-                <Field label="UPI ID (optional)">
-                  <Input
-                    value={form.upi_id ?? ''}
-                    onChange={(e) => setForm({ ...form, upi_id: e.target.value })}
-                    placeholder="business@upi"
-                  />
-                </Field>
-              </div>
-            )}
-
-            {mode === 'register' && (
-              <Field label="GSTIN (optional)">
-                <Input
-                  value={form.gstin ?? ''}
-                  onChange={(e) => setForm({ ...form, gstin: e.target.value })}
-                  placeholder="27AAPFU0939F1ZV"
-                />
-              </Field>
-            )}
-
-            <Button type="submit" size="lg" full loading={submitting} icon={<ArrowRight size={17} />}>
-              {mode === 'login' ? 'Sign in to BillFlow' : 'Create account'}
+            <Button type="submit" size="lg" full loading={submitting} disabled={googleBusy} icon={<ArrowRight size={17} />}>
+              Sign in to BillFlow
             </Button>
           </form>
+
+          <GoogleButton disabled={submitting} onError={setError} onBusyChange={setGoogleBusy} />
+          <p className="onb-signin">New to BillFlow? <Link to="/register">Create an account</Link></p>
 
           <div className="auth-footnote">
             <CheckCircle2 size={15} /> Secure, private and built for Indian businesses.

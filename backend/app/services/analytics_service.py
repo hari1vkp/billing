@@ -1,20 +1,23 @@
 """Business analytics computed exclusively from persisted records."""
 
 from calendar import monthrange
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 
-from sqlalchemy import Date, func, select
+from sqlalchemy import Date, exists, func, select
 from sqlalchemy.orm import Session
 
 from app.models.customer import Customer
 from app.models.invoice import Invoice
 from app.models.payment import Payment
 from app.models.product import Product
+from app.models.stock_movement import StockMovement
 from app.repositories.invoice_repo import InvoiceRepository
 from app.repositories.payment_repo import PaymentRepository
+from app.repositories.product_repo import ProductRepository
 from app.schemas.analytics import (
     AnalyticsResponse,
     MethodBreakdown,
+    OverviewMetrics,
     StatusBreakdown,
     Summary,
     TopCustomer,
@@ -78,6 +81,42 @@ def _collection_count(db, business_id, start, end) -> int:
 
 def _month_bounds(d: date) -> tuple[date, date]:
     return d.replace(day=1), d.replace(day=monthrange(d.year, d.month)[1])
+
+
+def build_overview(db: Session, business_id: str) -> OverviewMetrics:
+    today = date.today()
+    sales = db.scalar(
+        select(func.sum(Invoice.total_amount)).where(
+            Invoice.business_id == business_id,
+            Invoice.issue_date == today,
+            Invoice.status.in_(("unpaid", "partially_paid", "paid")),
+        )
+    )
+
+    # Invoice lines do not record cost at the time of sale. Return movements
+    # only record quantities, so any activity requiring a cost is unvalued.
+    has_unvalued_activity = sales is not None
+    if not has_unvalued_activity:
+        start = datetime.combine(today, time.min).astimezone(timezone.utc)
+        end = datetime.combine(today + timedelta(days=1), time.min).astimezone(timezone.utc)
+        has_unvalued_activity = db.scalar(
+            select(
+                exists().where(
+                    StockMovement.business_id == business_id,
+                    StockMovement.reason == "return",
+                    StockMovement.created_at >= start,
+                    StockMovement.created_at < end,
+                )
+            )
+        )
+
+    available, low = ProductRepository(db).stock_overview(business_id)
+    return OverviewMetrics(
+        today_sales=_f(sales),
+        today_profit=None if has_unvalued_activity else 0,
+        available_stock=available,
+        low_stock_products=low,
+    )
 
 
 def build_analytics(

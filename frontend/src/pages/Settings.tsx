@@ -10,7 +10,9 @@ import {
   Users,
 } from 'lucide-react';
 import { api } from '../api/client';
+import { GstRegistration } from '../components/GstRegistration';
 import { useAuth } from '../context/AuthContext';
+import { collectsGst, gstErrors, gstPayload, isGstRegistered, readGstSettings } from '../gst';
 import { useToast } from '../components/UI';
 import {
   Badge,
@@ -38,6 +40,8 @@ export function Settings() {
   const toast = useToast();
   const isOwner = user?.role === 'owner';
   const [form, setForm] = useState<BusinessUpdate>({});
+  const [gst, setGst] = useState(() => readGstSettings(business));
+  const [validateGst, setValidateGst] = useState(false);
   const [saving, setSaving] = useState(false);
   const [users, setUsers] = useState<AppUser[]>([]);
   const [usersLoading, setUsersLoading] = useState(false);
@@ -54,6 +58,8 @@ export function Settings() {
 
   useEffect(() => {
     if (business) {
+      setGst(readGstSettings(business));
+      setValidateGst(false);
       setForm({
         name: business.name ?? '',
         legal_name: business.legal_name ?? '',
@@ -63,7 +69,6 @@ export function Settings() {
         city: business.city ?? '',
         state: business.state ?? '',
         pincode: business.pincode ?? '',
-        gstin: business.gstin ?? '',
         upi_id: business.upi_id ?? '',
         upi_name: business.upi_name ?? '',
         currency: business.currency ?? 'INR',
@@ -102,13 +107,16 @@ export function Settings() {
       toast.error('Business name is required.');
       return;
     }
+    setValidateGst(true);
+    const taxErrors = gstErrors(gst);
+    if (taxErrors.gstin || taxErrors.type) return;
     setSaving(true);
     try {
       const updated = await api.patch<Business>('/business', {
         ...form,
         name: form.name.trim(),
         email: form.email?.trim() || undefined,
-        gstin: form.gstin?.trim() || undefined,
+        ...gstPayload(gst),
         upi_id: form.upi_id?.trim() || undefined,
       });
       setBusiness(updated);
@@ -201,7 +209,8 @@ export function Settings() {
         <div className="grid-12">
           <div className="col-7">
             <Card>
-              <CardHeader title="Business profile" subtitle="Details printed on your invoices" />
+              <CardHeader title="Business profile" subtitle="Details printed on your invoices"
+                action={business && <Badge>{isGstRegistered(business) ? 'GST registered' : 'Non-GST'}</Badge>} />
               <div className="form-stack">
                 <div className="form-grid form-grid--2">
                   <Field label="Business name" required>
@@ -238,10 +247,7 @@ export function Settings() {
                     <Input disabled={!isOwner} value={form.pincode ?? ''} onChange={(e) => set('pincode', e.target.value)} />
                   </Field>
                 </div>
-                <Field label="GSTIN">
-                  <Input disabled={!isOwner} value={form.gstin ?? ''} placeholder="27AAPFU0939F1ZV"
-                    onChange={(e) => set('gstin', e.target.value)} />
-                </Field>
+                <GstRegistration value={gst} onChange={setGst} showErrors={validateGst} disabled={!isOwner || saving} />
               </div>
             </Card>
           </div>
@@ -266,11 +272,13 @@ export function Settings() {
                   </Field>
                 </div>
                 <div className="form-grid form-grid--2">
-                  <Field label="Default GST (%)">
-                    <Input type="number" min="0" max="100" step="0.01" disabled={!isOwner}
-                      value={form.default_gst_rate ?? 18}
-                      onChange={(e) => set('default_gst_rate', Number(e.target.value))} />
-                  </Field>
+                  {collectsGst(gst.registered, gst.type) && (
+                    <Field label="Default GST (%)">
+                      <Input type="number" min="0" max="100" step="0.01" disabled={!isOwner}
+                        value={form.default_gst_rate ?? 18}
+                        onChange={(e) => set('default_gst_rate', Number(e.target.value))} />
+                    </Field>
+                  )}
                   <Field label="Low stock threshold">
                     <Input type="number" min="0" step="1" disabled={!isOwner}
                       value={form.low_stock_threshold ?? 10}

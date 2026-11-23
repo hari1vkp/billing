@@ -5,6 +5,14 @@ from app.models.product import Product
 from app.repositories.base import BaseRepository
 
 
+def _sellable_inventory():
+    return (
+        Product.is_active.is_(True),
+        Product.track_inventory.is_(True),
+        Product.is_service.is_(False),
+    )
+
+
 class ProductRepository(BaseRepository[Product]):
     model = Product
 
@@ -32,7 +40,7 @@ class ProductRepository(BaseRepository[Product]):
             )
         if low_stock_only:
             stmt = stmt.where(
-                Product.track_inventory.is_(True),
+                *_sellable_inventory(),
                 Product.stock <= Product.low_stock_threshold,
             )
         total = self.db.execute(
@@ -44,6 +52,15 @@ class ProductRepository(BaseRepository[Product]):
             ).scalars().all()
         )
         return items, total
+
+    def stock_overview(self, business_id: str) -> tuple[float, int]:
+        available, low = self.db.execute(
+            select(
+                func.coalesce(func.sum(Product.stock).filter(Product.stock > 0), 0),
+                func.count().filter(Product.stock <= Product.low_stock_threshold),
+            ).where(Product.business_id == business_id, *_sellable_inventory())
+        ).one()
+        return float(available), int(low)
 
     def low_stock_count(self, business_id: str) -> int:
         return int(

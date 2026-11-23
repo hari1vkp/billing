@@ -1,0 +1,75 @@
+.gst-registration {
+  container-type: inline-size;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: 24px;
+  padding: 16px 20px;
+}
+
+.gst-registration__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.gst-registration__label {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+.gst-registration__hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-muted-foreground);
+}
+
+.gst-registration__switch {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 28px;
+  padding: 3px;
+  display: flex;
+  align-items: center;
+  border: 0;
+  border-radius: 50px;
+  background: var(--color-border-strong);
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+.gst-registration__switch[aria-checked='true'] { background: var(--color-primary); }
+.gst-registration__switch:disabled { cursor: default; opacity: 0.65; }
+.gst-registration__switch:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+
+.gst-registration__switch span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.18s ease;
+}
+
+.gst-registration__switch[aria-checked='true'] span { transform: translateX(20px); }
+
+.gst-registration__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  border-top: 1px solid var(--color-border);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+
+.gst-registration__number { font-variant-numeric: tabular-nums; }
+
+@container (max-width: 370px) {
+  .gst-registration__fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gst-registration__switch, .gst-registration__switch span { transition: none; }
+}

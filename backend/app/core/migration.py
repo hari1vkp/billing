@@ -49,7 +49,58 @@ def run_migrations(engine: Engine) -> None:
         if name in table_names
     }
 
+    gst_columns = {
+        table: {column["name"] for column in inspector.get_columns(table)}
+        for table in ("businesses", "invoices", "invoice_items", "customers", "products")
+        if table in table_names
+    }
+
     with engine.begin() as conn:
+        if "businesses" in gst_columns:
+            business_columns = gst_columns["businesses"]
+            if "gst_registered" not in business_columns:
+                conn.execute(text("ALTER TABLE businesses ADD COLUMN gst_registered BOOLEAN NOT NULL DEFAULT FALSE"))
+                if "gstin" in business_columns:
+                    conn.execute(text("UPDATE businesses SET gst_registered = TRUE WHERE TRIM(gstin) <> ''"))
+            if "gst_type" not in business_columns:
+                conn.execute(text("ALTER TABLE businesses ADD COLUMN gst_type VARCHAR(16)"))
+                conn.execute(text("UPDATE businesses SET gst_type = 'regular' WHERE gst_registered"))
+
+        if "invoices" in gst_columns:
+            invoice_columns = gst_columns["invoices"]
+            for column, sql_type in {
+                "gst_registered": "BOOLEAN", "gst_type": "VARCHAR(16)",
+                "supplier_gstin": "VARCHAR(20)", "customer_gstin": "VARCHAR(20)",
+            }.items():
+                if column not in invoice_columns:
+                    conn.execute(text(f"ALTER TABLE invoices ADD COLUMN {column} {sql_type}"))
+
+            if "gst_registered" not in invoice_columns and "tax_amount" in invoice_columns:
+                # Legacy documents can include GST even if the business never stored a GSTIN.
+                supplier = "NULL"
+                if "business_id" in invoice_columns and "gstin" in gst_columns.get("businesses", set()):
+                    supplier = "(SELECT NULLIF(TRIM(gstin), '') FROM businesses WHERE id = invoices.business_id)"
+                customer = "NULL"
+                if {"business_id", "customer_id"} <= invoice_columns and {"gstin", "business_id"} <= gst_columns.get("customers", set()):
+                    customer = "(SELECT gstin FROM customers WHERE id = invoices.customer_id AND business_id = invoices.business_id)"
+                line_rates = "FALSE"
+                if {"invoice_id", "gst_rate"} <= gst_columns.get("invoice_items", set()):
+                    line_rates = "EXISTS (SELECT 1 FROM invoice_items WHERE invoice_id = invoices.id AND gst_rate > 0)"
+                conn.execute(text(
+                    "UPDATE invoices SET gst_registered = TRUE, gst_type = 'regular', "
+                    f"supplier_gstin = {supplier}, customer_gstin = {customer} "
+                    f"WHERE tax_amount <> 0 OR {supplier} IS NOT NULL OR {line_rates}"
+                ))
+                conn.execute(text("UPDATE invoices SET gst_registered = FALSE WHERE gst_registered IS NULL"))
+
+        if "invoice_items" in gst_columns and "hsn_code" not in gst_columns["invoice_items"]:
+            conn.execute(text("ALTER TABLE invoice_items ADD COLUMN hsn_code VARCHAR(20)"))
+            if {"invoice_id", "product_id"} <= gst_columns["invoice_items"] and "hsn_code" in gst_columns.get("products", set()):
+                conn.execute(text(
+                    "UPDATE invoice_items SET hsn_code = (SELECT hsn_code FROM products WHERE id = invoice_items.product_id) "
+                    "WHERE EXISTS (SELECT 1 FROM invoices WHERE id = invoice_items.invoice_id AND gst_registered)"
+                ))
+
         if "products" in table_names:
             columns = {c["name"] for c in inspector.get_columns("products")}
             if "barcode" not in columns:

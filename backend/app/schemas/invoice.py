@@ -2,6 +2,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.core.gst import GstType
 from app.schemas.common import ORMModel
 
 
@@ -59,6 +60,7 @@ class InvoiceItemOut(ORMModel):
     invoice_id: str
     product_id: str | None = None
     description: str
+    hsn_code: str | None = None
     quantity: float
     unit_price: float
     discount_percent: float
@@ -84,6 +86,8 @@ class InvoiceOut(ORMModel):
     due_date: date | None = None
     status: str
     pricing_mode: str = "retail"
+    gst_registered: bool | None = None
+    gst_type: GstType | None = None
     subtotal: float
     discount_percent: float = 0
     discount_amount: float

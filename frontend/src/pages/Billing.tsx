@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import {
   ArrowDownToLine,
   CheckCircle2,
@@ -9,6 +9,7 @@ import {
   FileText,
   FilterX,
   Link2,
+  Mail,
   Pencil,
   Plus,
   QrCode,
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 import { api, downloadFile } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { collectsGst, invoiceLabel, isGstRegistered } from '../gst';
 import {
   Badge,
   Button,
@@ -81,6 +83,7 @@ function emptyItem(key: number, defaultGst = 18): DraftItem {
 function computeTotals(
   items: DraftItem[],
   discountPercent: number,
+  chargeGst: boolean,
 ): { subtotal: number; itemDiscount: number; taxable: number; tax: number; invoiceDiscount: number; total: number } {
   let subtotal = 0;
   let itemDiscount = 0;
@@ -93,7 +96,7 @@ function computeTotals(
     subtotal += base;
     itemDiscount += disc;
     taxable += taxableAmount;
-    tax += taxableAmount * ((Number(item.gst_rate) || 0) / 100);
+    if (chargeGst) tax += taxableAmount * ((Number(item.gst_rate) || 0) / 100);
   });
   const afterTax = taxable + tax;
   const invoiceDiscount = afterTax * (discountPercent / 100);
@@ -193,7 +196,11 @@ function InvoiceForm({
     }
   }, [open, initial, initialCustomerId, business]);
 
-  const totals = computeTotals(items, Number(discountPercent) || 0);
+  const registered = initial ? initial.gst_registered ?? Boolean(Number(initial.tax_amount)) : isGstRegistered(business);
+  const gstType = initial ? initial.gst_type : business?.gst_type;
+  const chargeGst = collectsGst(registered, gstType);
+  const label = invoiceLabel(registered, gstType);
+  const totals = computeTotals(items, Number(discountPercent) || 0, chargeGst);
 
   function updateItem(key: number, patch: Partial<DraftItem>) {
     setItems((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
@@ -236,7 +243,7 @@ function InvoiceForm({
         quantity: Number(item.quantity),
         unit_price: Number(item.unit_price) || 0,
         discount_percent: Number(item.discount_percent) || 0,
-        gst_rate: Number(item.gst_rate) || 0,
+        gst_rate: chargeGst ? Number(item.gst_rate) || 0 : 0,
       })),
       discount_percent: Number(discountPercent) || 0,
       notes: notes.trim() || undefined,
@@ -259,7 +266,7 @@ function InvoiceForm({
     <Modal
       open={open}
       onClose={onClose}
-      title={initial ? `Edit invoice ${initial.invoice_number}` : 'Create a new invoice'}
+      title={initial ? `Edit ${label.toLowerCase()} ${initial.invoice_number}` : `Create a new ${label.toLowerCase()}`}
       subtitle="Add the customer and line items — totals update as you go."
       size="xl"
       footer={
@@ -311,7 +318,7 @@ function InvoiceForm({
         <div className="form-section">
           <div className="form-section__head">
             <h4>Line items</h4>
-            <span className="muted">Pick a product to auto-fill price and GST</span>
+            <span className="muted">{chargeGst ? 'Pick a product to auto-fill price and GST' : 'Pick a product to auto-fill the price'}</span>
           </div>
           <div className="table-scroll">
             <table className="data-table item-table">
@@ -322,21 +329,22 @@ function InvoiceForm({
                   <th className="col-small">Qty</th>
                   <th className="col-price">Rate</th>
                   <th className="col-small">Disc %</th>
-                  <th className="col-small">GST %</th>
+                  {chargeGst && <th className="col-small">GST %</th>}
                   <th className="text-right col-total">Amount</th>
                   <th aria-label="Remove" />
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => {
+                {items.map((item, index) => {
                   const base = (Number(item.quantity) || 0) * (Number(item.unit_price) || 0);
                   const afterDisc = base - base * ((Number(item.discount_percent) || 0) / 100);
-                  const lineTotal = afterDisc + afterDisc * ((Number(item.gst_rate) || 0) / 100);
+                  const lineTotal = afterDisc * (1 + (chargeGst ? (Number(item.gst_rate) || 0) / 100 : 0));
                   return (
                     <tr key={item.key}>
                       <td>
                         <Select
                           value={item.product_id}
+                          aria-label={`Product for line ${index + 1}`}
                           onChange={(e) => onProductChange(item.key, e.target.value)}
                         >
                           <option value="">Custom item</option>
@@ -380,16 +388,18 @@ function InvoiceForm({
                           onChange={(e) => updateItem(item.key, { discount_percent: e.target.value })}
                         />
                       </td>
-                      <td>
-                        <Input
-                          type="number"
-                          min="0"
-                          max="100"
-                          step="0.01"
-                          value={item.gst_rate}
-                          onChange={(e) => updateItem(item.key, { gst_rate: e.target.value })}
-                        />
-                      </td>
+                      {chargeGst && (
+                        <td>
+                          <Input
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="0.01"
+                            value={item.gst_rate}
+                            onChange={(e) => updateItem(item.key, { gst_rate: e.target.value })}
+                          />
+                        </td>
+                      )}
                       <td className="text-right strong">{money(lineTotal, currency)}</td>
                       <td>
                         <button
@@ -432,8 +442,10 @@ function InvoiceForm({
           <div className="totals-panel">
             <div className="totals-row"><span>Subtotal</span><strong>{money(totals.subtotal, currency)}</strong></div>
             <div className="totals-row"><span>Item discounts</span><strong>− {money(totals.itemDiscount, currency)}</strong></div>
-            <div className="totals-row"><span>Taxable amount</span><strong>{money(totals.taxable, currency)}</strong></div>
-            <div className="totals-row"><span>GST</span><strong>{money(totals.tax, currency)}</strong></div>
+            {chargeGst && <>
+              <div className="totals-row"><span>Taxable amount</span><strong>{money(totals.taxable, currency)}</strong></div>
+              <div className="totals-row"><span>GST</span><strong>{money(totals.tax, currency)}</strong></div>
+            </>}
             {totals.invoiceDiscount > 0 && (
               <div className="totals-row"><span>Invoice discount</span><strong>− {money(totals.invoiceDiscount, currency)}</strong></div>
             )}
@@ -455,12 +467,14 @@ function InvoiceDetail({
   onEdit,
   onChanged,
   currency,
+  showEmailLink,
 }: {
   id: string;
   onClose: () => void;
   onEdit: (invoice: Invoice) => void;
   onChanged: () => void;
   currency: string;
+  showEmailLink: boolean;
 }) {
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -549,6 +563,8 @@ function InvoiceDetail({
   if (loading) return <Drawer open onClose={onClose} title="Invoice"><Loader label="Loading invoice…" full /></Drawer>;
   if (!invoice) return <Drawer open onClose={onClose} title="Invoice"><EmptyState title="Invoice not found" /></Drawer>;
 
+  const registered = invoice.gst_registered ?? Boolean(Number(invoice.tax_amount));
+  const chargeGst = collectsGst(registered, invoice.gst_type);
   const shareUrl = `${window.location.origin}/pay/${invoice.public_token}`;
   const editable = invoice.status === 'draft' || invoice.status === 'unpaid';
 
@@ -558,7 +574,7 @@ function InvoiceDetail({
         open
         onClose={onClose}
         title={invoice.invoice_number}
-        subtitle={`Issued ${formatDate(invoice.issue_date)} · ${invoice.customer_name ?? 'Customer'}`}
+        subtitle={`${invoiceLabel(registered, invoice.gst_type)} · Issued ${formatDate(invoice.issue_date)} · ${invoice.customer_name ?? 'Customer'}`}
         width={620}
         footer={
           <div className="drawer-actions">
@@ -573,6 +589,12 @@ function InvoiceDetail({
               onClick={() => void copyText(shareUrl).then(() => window.alert('Payment link copied to clipboard:\n' + shareUrl))}>
               Copy link
             </Button>
+            {showEmailLink && invoice.status !== 'draft' && invoice.status !== 'cancelled' && (
+              <a className="btn btn--secondary btn--sm"
+                href={`mailto:${encodeURIComponent(invoice.customer_email ?? '')}?subject=${encodeURIComponent(`Invoice ${invoice.invoice_number}`)}&body=${encodeURIComponent(`Here is your invoice: ${shareUrl}`)}`}>
+                <Mail size={15} aria-hidden="true" /> Email link
+              </a>
+            )}
             <a href={shareUrl} target="_blank" rel="noreferrer" className="btn btn--secondary btn--sm">
               <ExternalLink size={15} /> Open link
             </a>
@@ -644,17 +666,19 @@ function InvoiceDetail({
                   <th>Description</th>
                   <th className="text-right">Qty</th>
                   <th className="text-right">Rate</th>
-                  <th className="text-right">GST</th>
+                  {chargeGst && <th className="text-right">GST</th>}
                   <th className="text-right">Amount</th>
                 </tr>
               </thead>
               <tbody>
                 {invoice.items.map((item) => (
                   <tr key={item.id}>
-                    <td>{item.description}</td>
+                    <td>{item.description}
+                      {registered && item.hsn_code && <small className="cell-sub">HSN/SAC {item.hsn_code}</small>}
+                    </td>
                     <td className="text-right">{item.quantity}</td>
                     <td className="text-right">{money(item.unit_price, currency)}</td>
-                    <td className="text-right">{item.gst_rate}%</td>
+                    {chargeGst && <td className="text-right">{item.gst_rate}%</td>}
                     <td className="text-right strong">{money(item.line_total, currency)}</td>
                   </tr>
                 ))}
@@ -664,7 +688,7 @@ function InvoiceDetail({
           <div className="totals-panel totals-panel--compact">
             <div className="totals-row"><span>Subtotal</span><strong>{money(invoice.subtotal, currency)}</strong></div>
             <div className="totals-row"><span>Discount</span><strong>− {money(invoice.discount_amount, currency)}</strong></div>
-            <div className="totals-row"><span>GST</span><strong>{money(invoice.tax_amount, currency)}</strong></div>
+            {chargeGst && <div className="totals-row"><span>GST</span><strong>{money(invoice.tax_amount, currency)}</strong></div>}
             <div className="totals-row totals-row--total"><span>Total</span><strong>{money(invoice.total_amount, currency)}</strong></div>
             <div className="totals-row"><span>Paid</span><strong className="text-success">{money(invoice.paid_amount, currency)}</strong></div>
           </div>
@@ -775,8 +799,10 @@ export function Billing() {
   const { business } = useAuth();
   const currency = business?.currency ?? 'INR';
   const [searchParams] = useSearchParams();
+  const { key: locationKey } = useLocation();
   const initialQuery = searchParams.get('q') ?? '';
   const initialCustomer = searchParams.get('customer_id') ?? '';
+  const firstInvoice = searchParams.get('new') === 'onboarding';
   const [queryInput, setQueryInput] = useState(initialQuery);
   const [query, setQuery] = useState(initialQuery);
   const [status, setStatus] = useState('');
@@ -791,6 +817,10 @@ export function Billing() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Invoice | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!firstInvoice) setQueryInput(initialQuery);
+  }, [firstInvoice, initialQuery, locationKey]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -838,10 +868,12 @@ export function Billing() {
   }, []);
 
   useEffect(() => {
-    if (initialCustomer) {
+    if (initialCustomer || firstInvoice) {
+      setEditing(null);
+      setDetailId(null);
       setFormOpen(true);
     }
-  }, [initialCustomer]);
+  }, [initialCustomer, firstInvoice, locationKey]);
 
   function openCreate() {
     setEditing(null);
@@ -980,9 +1012,10 @@ export function Billing() {
         initialCustomerId={initialCustomer}
         currency={currency}
         business={business}
-        onSaved={() => {
+        onSaved={(invoice) => {
           setFormOpen(false);
           setEditing(null);
+          if (firstInvoice) setDetailId(invoice.id);
           void load();
         }}
       />
@@ -998,6 +1031,7 @@ export function Billing() {
           }}
           onChanged={() => void load()}
           currency={currency}
+          showEmailLink={firstInvoice}
         />
       )}
     </>

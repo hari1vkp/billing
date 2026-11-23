@@ -1,0 +1,140 @@
+/* Hallmark · Swiss editorial workbench · ink, paper and lavender */
+@import './fonts.css';
+
+:root {
+  color-scheme: light;
+  --color-background: #f2f1f3;
+  --color-surface: #ffffff;
+  --color-surface-secondary: #ecebed;
+  --color-sidebar: #ffffff;
+  --color-foreground: #19171c;
+  --color-muted: #56565c;
+  --color-muted-foreground: #6e6e73;
+  --color-caption: var(--color-muted-foreground);
+  --color-border: #e5e4e7;
+  --color-border-strong: #d9d7dc;
+  --color-primary: #7a40ed;
+  --color-primary-hover: #5f2ecc;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #ffffff;
+  --color-secondary-foreground: #19171c;
+  --color-destructive: #e7000b;
+  --color-destructive-foreground: #ffffff;
+  --color-ink: var(--color-foreground);
+  --color-plum: #17082c;
+  --color-lilac: #a981ff;
+  --color-lavender: #cab3f8;
+  --color-volt: #f5ff63;
+  --color-volt-ink: #19171c;
+  --color-electric: #00b2ff;
+
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Inter Tight', 'TWK Lausanne', Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: var(--font-sans);
+  --text-xs: .75rem;
+  --text-sm: .875rem;
+  --text-base: 1rem;
+  --text-lg: 1.3125rem;
+  --text-xl: 1.625rem;
+  --text-2xl: 2.5rem;
+  --text-3xl: 3rem;
+  --text-4xl: 3.5rem;
+  --text-display: 5rem;
+  --radius-sm: 10px;
+  --radius-nav: 20px;
+  --radius-input: 26px;
+  --radius-card: 40px;
+  --radius-button: 50px;
+  --radius-pill: 50px;
+  --shadow-sm: 0 1px 2px rgb(25 23 28 / .05);
+  --shadow-card:
+    0 1px 2px rgb(25 23 28 / .04),
+    0 12px 32px -12px rgb(25 23 28 / .16),
+    0 32px 64px -32px rgb(25 23 28 / .10);
+  --shadow-floating:
+    0 2px 4px rgb(25 23 28 / .05),
+    0 24px 48px -16px rgb(25 23 28 / .22),
+    0 48px 96px -48px rgb(25 23 28 / .14);
+  --container-content: 1280px;
+  --content-width: var(--container-content);
+  --card-padding: 1.5rem;
+  --card-padding-md: 2rem;
+  --control-height: 2.75rem;
+
+  /* Existing module styles share these semantic aliases. */
+  --canvas: var(--color-background);
+  --bg: var(--canvas);
+  --surface: var(--color-surface);
+  --sidebar-surface: var(--color-sidebar);
+  --border: var(--color-border);
+  --border-soft: var(--color-border);
+  --subtle: var(--color-surface-secondary);
+  --utility-bar: #19171c;
+  --navy: var(--color-foreground);
+  --text: var(--color-foreground);
+  --ink: var(--text);
+  --muted: var(--color-muted);
+  --muted-light: var(--color-muted-foreground);
+  --primary: var(--color-primary);
+  --primary-dark: var(--color-primary-hover);
+  --primary-soft: color-mix(in srgb, var(--color-lavender) 28%, var(--surface));
+  --primary-on-dark: var(--color-lavender);
+  --on-dark: #ffffff;
+  --on-dark-muted: #c8c5cc;
+  --on-dark-hover: rgb(255 255 255 / .08);
+  --on-dark-rule: rgb(255 255 255 / .16);
+  --scrim: rgb(25 23 28 / .44);
+  --focus-halo: color-mix(in srgb, var(--color-lavender) 35%, transparent);
+  --success: var(--text);
+  --success-soft: var(--subtle);
+  --warning: var(--text);
+  --warning-soft: var(--color-volt);
+  --danger: var(--color-destructive);
+  --danger-hover: color-mix(in srgb, var(--danger) 85%, var(--text));
+  --danger-soft: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  --danger-text: #b50012;
+  --info: var(--color-plum);
+  --info-soft: var(--color-lavender);
+  --chart-comparison: var(--color-foreground);
+  --qr-paper: #ffffff;
+  --sidebar-width: 240px;
+  --sidebar-rail-width: 72px;
+  --topbar-height: 64px;
+  --radius: var(--radius-sm);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --shadow: none;
+  --shadow-lg: var(--shadow-floating);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-background: #0d0d0f;
+  --color-surface: #151517;
+  --color-surface-secondary: #1c1c1f;
+  --color-sidebar: #111113;
+  --color-foreground: #f5f5f5;
+  --color-muted: #9a9aa1;
+  --color-muted-foreground: #85858e;
+  --color-border: #29292d;
+  --color-border-strong: #3a3a41;
+  --color-primary: #9b6cff;
+  --color-primary-hover: #aa7cff;
+  --color-primary-foreground: #17082c;
+  --color-secondary: #1c1c1f;
+  --color-secondary-foreground: #f5f5f5;
+  --color-destructive: #ff5c67;
+  --color-destructive-foreground: #0d0d0f;
+  --color-volt-ink: #0d0d0f;
+  --primary-soft: color-mix(in srgb, var(--color-primary) 18%, var(--surface));
+  --danger-text: var(--color-destructive);
+  --utility-bar: var(--color-sidebar);
+  --scrim: rgb(0 0 0 / .60);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / .35);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / .35), 0 8px 24px rgb(0 0 0 / .20);
+  --shadow-floating: 0 2px 4px rgb(0 0 0 / .40), 0 16px 40px rgb(0 0 0 / .35);
+}

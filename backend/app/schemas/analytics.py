@@ -49,6 +49,13 @@ class Summary(BaseModel):
     average_invoice_value: float = 0
 
 
+class OverviewMetrics(BaseModel):
+    today_sales: float
+    today_profit: float | None
+    available_stock: float
+    low_stock_products: int
+
+
 class AnalyticsResponse(BaseModel):
     from_date: date | None = None
     to_date: date | None = None

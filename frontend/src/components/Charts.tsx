@@ -21,16 +21,15 @@ import type {
 } from '../types';
 import { EmptyState, money, titleCase } from './UI';
 
-/* Flame orange leads; jet black and muted grays carry the comparison series. */
-const COLORS = ['#FF6A00', '#0A0A0A', '#6B6862', '#B8B3AA', '#E4E0D8'];
+const PRIMARY = 'var(--primary)';
+const COMPARISON = 'var(--chart-comparison)';
+const TEXT = 'var(--text)';
+const MUTED = 'var(--muted-light)';
+const GRID = 'var(--border-soft)';
+const HOVER = 'var(--canvas)';
+const COLORS = [PRIMARY, COMPARISON, 'var(--primary-dark)', 'var(--muted)', 'var(--on-dark-muted)'];
 
-const FLAME = '#FF6A00';
-const CHARCOAL = '#0A0A0A';
-const NEUTRAL = '#6B6862';
-const GRID = '#E4E0D8';
-const HOVER = '#EFECE5';
-
-const AXIS = { fontSize: 11, fill: NEUTRAL };
+const AXIS = { fontSize: 11, fill: MUTED };
 
 function compactMoney(value: number, currency: string): string {
   return new Intl.NumberFormat('en-IN', {
@@ -46,11 +45,11 @@ function ChartEmpty({ label }: { label: string }) {
 }
 
 const tooltipStyle = {
-  background: '#ffffff',
+  background: 'var(--surface)',
   borderRadius: 8,
-  border: `1px solid ${GRID}`,
-  boxShadow: '0 8px 24px rgba(10, 10, 10, 0.10)',
-  color: CHARCOAL,
+  border: '1px solid var(--border)',
+  boxShadow: 'var(--shadow-lg)',
+  color: TEXT,
   fontSize: 12,
 };
 
@@ -68,26 +67,27 @@ export function SalesTrendChart({
     <ResponsiveContainer width="100%" height={height}>
       <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis dataKey="period" tick={AXIS} axisLine={false} tickLine={false} dy={8} />
+        <XAxis dataKey="period" tick={AXIS} axisLine={false} tickLine={false} dy={8} minTickGap={16} />
         <YAxis
           tick={AXIS}
           axisLine={false}
           tickLine={false}
-          width={58}
+          width={52}
           tickFormatter={(value: number) => compactMoney(value, currency)}
         />
         <Tooltip
           contentStyle={tooltipStyle}
           formatter={(value) => money(Number(value), currency)}
         />
-        <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
+        <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
+          formatter={(value) => <span className="muted">{value}</span>} />
         <Area
           type="monotone"
           dataKey="sales"
           name="Sales"
-          stroke={FLAME}
+          stroke={PRIMARY}
           strokeWidth={2}
-          fill={FLAME}
+          fill={PRIMARY}
           fillOpacity={0.12}
           activeDot={{ r: 4 }}
         />
@@ -95,9 +95,9 @@ export function SalesTrendChart({
           type="monotone"
           dataKey="collections"
           name="Collections"
-          stroke={CHARCOAL}
+          stroke={COMPARISON}
           strokeWidth={2}
-          fill={CHARCOAL}
+          fill={COMPARISON}
           fillOpacity={0.08}
           activeDot={{ r: 4 }}
         />
@@ -118,14 +118,14 @@ export function SalesBarChart({
   if (!data?.length) return <ChartEmpty label="Sales data for the selected period is empty." />;
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={4}>
+      <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={4} accessibilityLayer>
         <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis dataKey="period" tick={AXIS} axisLine={false} tickLine={false} dy={8} />
+        <XAxis dataKey="period" tick={AXIS} axisLine={false} tickLine={false} dy={8} minTickGap={16} />
         <YAxis
           tick={AXIS}
           axisLine={false}
           tickLine={false}
-          width={58}
+          width={52}
           tickFormatter={(value: number) => compactMoney(value, currency)}
         />
         <Tooltip
@@ -133,14 +133,16 @@ export function SalesBarChart({
           cursor={{ fill: HOVER }}
           formatter={(value) => money(Number(value), currency)}
         />
-        <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-        <Bar dataKey="sales" name="Sales" fill={FLAME} radius={[3, 3, 0, 0]} maxBarSize={26} />
+        <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
+          formatter={(value) => <span className="muted">{value}</span>} />
+        <Bar dataKey="sales" name="Sales" fill={PRIMARY} radius={[3, 3, 0, 0]} maxBarSize={26} isAnimationActive={false} />
         <Bar
           dataKey="collections"
           name="Collections"
-          fill={CHARCOAL}
+          fill={COMPARISON}
           radius={[3, 3, 0, 0]}
           maxBarSize={26}
+          isAnimationActive={false}
         />
       </BarChart>
     </ResponsiveContainer>
@@ -169,7 +171,7 @@ export function PaymentMethodsChart({
           innerRadius={58}
           outerRadius={86}
           paddingAngle={2}
-          stroke="#ffffff"
+          stroke="var(--surface)"
           strokeWidth={2}
         >
           {data.map((entry, index) => (
@@ -284,7 +286,7 @@ export function TopProductsChart({
           cursor={{ fill: HOVER }}
           formatter={(value) => money(Number(value), currency)}
         />
-        <Bar dataKey="revenue" name="Revenue" fill={CHARCOAL} radius={[0, 3, 3, 0]} maxBarSize={18} />
+        <Bar dataKey="revenue" name="Revenue" fill={COMPARISON} radius={[0, 3, 3, 0]} maxBarSize={18} />
       </BarChart>
     </ResponsiveContainer>
   );

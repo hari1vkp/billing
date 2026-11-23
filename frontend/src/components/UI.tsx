@@ -7,7 +7,6 @@ import {
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
-  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -205,6 +204,9 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   full?: boolean;
 }
 
+const buttonSkin = { primary: 'btn-primary', secondary: 'btn-secondary', danger: 'btn-destructive', ghost: '', subtle: '' };
+const badgeSkin = { success: 'badge-soft', neutral: 'badge-soft', info: 'badge-brand', warning: 'badge-volt', danger: 'badge-destructive' };
+
 export function Button({
   variant = 'primary',
   size = 'md',
@@ -219,7 +221,7 @@ export function Button({
   return (
     <button
       type={rest.type ?? 'button'}
-      className={`btn btn--${variant} btn--${size} ${full ? 'btn--full' : ''} ${className}`}
+      className={`btn btn--${variant} btn--${size} ${buttonSkin[variant]} ${full ? 'btn--full' : ''} ${className}`}
       disabled={disabled || loading}
       {...rest}
     >
@@ -239,7 +241,7 @@ export function Badge({
   dot?: boolean;
 }) {
   return (
-    <span className={`badge badge--${tone}`}>
+    <span className={`badge badge--${tone} ${badgeSkin[tone]}`}>
       {dot && <span className="badge__dot" />}
       {children}
     </span>
@@ -282,21 +284,14 @@ export function Field({ label, children, required, hint, error, className = '' }
 
 type InputProps = InputHTMLAttributes<HTMLInputElement>;
 export function Input({ className = '', ...rest }: InputProps) {
-  return <input className={`input ${className}`} {...rest} />;
+  return <input className={`input ds-input ${className}`} {...rest} />;
 }
 
-type SelectProps = SelectHTMLAttributes<HTMLSelectElement>;
-export function Select({ className = '', children, ...rest }: SelectProps) {
-  return (
-    <select className={`input select ${className}`} {...rest}>
-      {children}
-    </select>
-  );
-}
+export { Select } from './Select';
 
 type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement>;
 export function Textarea({ className = '', ...rest }: TextareaProps) {
-  return <textarea className={`input textarea ${className}`} {...rest} />;
+  return <textarea className={`input textarea ds-input ${className}`} {...rest} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -312,7 +307,7 @@ export function Card({
   className?: string;
   padded?: boolean;
 }) {
-  return <div className={`card ${padded ? 'card--padded' : ''} ${className}`}>{children}</div>;
+  return <div className={`card ds-card ${padded ? 'card--padded' : ''} ${className}`}>{children}</div>;
 }
 
 export function CardHeader({

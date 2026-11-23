@@ -1,285 +1,223 @@
 import { useEffect, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import {
-  AlertTriangle,
-  ArrowRight,
-  Banknote,
-  CreditCard,
-  Package,
-  ReceiptText,
-  ShoppingCart,
-  TrendingUp,
-  Users,
-} from 'lucide-react';
 import { api } from '../api/client';
+import { SalesBarChart } from '../components/Charts';
+import { Badge, Button, Loader, Select, StatusBadge, formatDate, money, titleCase, todayInput } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
-import { PaymentMethodsChart, SalesTrendChart } from '../components/Charts';
-import {
-  Button,
-  Card,
-  CardHeader,
-  EmptyState,
-  Loader,
-  PageHeader,
-  StatCard,
-  StatusBadge,
-  formatDate,
-  money,
-  titleCase,
-} from '../components/UI';
-import type { AnalyticsResponse } from '../types';
+import type { AnalyticsResponse, InvoiceListItem, Paginated } from '../types';
+import './Dashboard.css';
+
+interface OverviewMetrics {
+  today_sales: number;
+  today_profit: number | null;
+  available_stock: number;
+  low_stock_products: number;
+}
+
+type Result<T> = T | 'error' | null;
+const quantity = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 3 });
+const refreshInterval = 30_000;
+const invoiceStatuses = ['paid', 'partially_paid', 'unpaid', 'draft', 'cancelled'] as const;
+
+function reportingPeriod(weeks: number) {
+  const to = todayInput();
+  const [year, month, day] = to.split('-').map(Number);
+  const from = new Date(Date.UTC(year, month - 1, day - (weeks * 7 - 1))).toISOString().slice(0, 10);
+  return { from_date: from, to_date: to };
+}
+
+function Metric({ label, value, note, href, noteTone = 'neutral' }: {
+  label: string; value: string; note: string; href?: string; noteTone?: 'neutral' | 'warning' | 'info';
+}) {
+  return (
+    <div className={`ds-card dashboard-metric${href ? ' dashboard-metric--linked' : ''}`}>
+      <dt>
+        {href ? <Link to={href} aria-label={`${label}, review in Inventory`}>
+          {label} <ArrowRight size={14} aria-hidden="true" />
+        </Link> : label}
+      </dt>
+      <dd>{value}</dd>
+      <dd className="dashboard-metric__note"><Badge tone={noteTone}>{note}</Badge></dd>
+    </div>
+  );
+}
 
 export function Dashboard() {
-  const { business } = useAuth();
-  const currency = business?.currency ?? 'INR';
-  const [data, setData] = useState<AnalyticsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { business, user } = useAuth();
+  const [weeks, setWeeks] = useState(4);
+  const [metrics, setMetrics] = useState<Result<OverviewMetrics>>(null);
+  const [report, setReport] = useState<Result<AnalyticsResponse>>(null);
+  const [invoices, setInvoices] = useState<Result<InvoiceListItem[]>>(null);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     let active = true;
-    (async () => {
-      try {
-        const result = await api.get<AnalyticsResponse>('/analytics/dashboard');
-        if (active) setData(result);
-      } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : 'Failed to load dashboard');
-      } finally {
-        if (active) setLoading(false);
+    let pending = false;
+    let loadedThrough = '';
+
+    async function refresh(includeReport = false) {
+      if (pending || document.hidden) return;
+      pending = true;
+      const period = reportingPeriod(weeks);
+      const fetchReport = includeReport || loadedThrough !== period.to_date;
+
+      const jobs = [
+        api.get<OverviewMetrics>('/analytics/overview').then(
+          (data) => { if (active) setMetrics(data); },
+          () => { if (active) setMetrics('error'); },
+        ),
+      ];
+
+      if (fetchReport) {
+        loadedThrough = period.to_date;
+        jobs.push(
+          api.get<AnalyticsResponse>('/analytics', period).then(
+            (data) => { if (active) setReport(data); },
+            () => { if (active) setReport('error'); },
+          ),
+          api.get<Paginated<InvoiceListItem>>('/invoices', { ...period, page_size: 5 }).then(
+            (data) => { if (active) setInvoices(data.items); },
+            () => { if (active) setInvoices('error'); },
+          ),
+        );
       }
-    })();
+
+      try {
+        await Promise.all(jobs);
+      } finally {
+        pending = false;
+      }
+    }
+
+    const refreshOnReturn = () => { void refresh(true); };
+    void refresh();
+    const timer = window.setInterval(() => { void refresh(); }, refreshInterval);
+    window.addEventListener('focus', refreshOnReturn);
+    document.addEventListener('visibilitychange', refreshOnReturn);
     return () => {
       active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshOnReturn);
+      document.removeEventListener('visibilitychange', refreshOnReturn);
     };
-  }, []);
+  }, [weeks, retry]);
 
-  if (loading) {
-    return (
-      <>
-        <PageHeader title="Overview" subtitle="A snapshot of your business today" />
-        <Card><Loader label="Loading your dashboard…" full /></Card>
-      </>
-    );
+  const currency = business?.currency ?? 'INR';
+  const zero = new Intl.NumberFormat('en-IN', { style: 'currency', currency, maximumFractionDigits: 0 }).format(0);
+  const amount = (value: number) => value === 0 ? zero : money(value, currency);
+  const snapshot = metrics && metrics !== 'error' ? metrics : null;
+  const analytics = report && report !== 'error' ? report : null;
+  const period = reportingPeriod(weeks);
+  const trend = analytics?.weekly_trend?.slice(-weeks) ?? [];
+  const statuses = invoiceStatuses.map((status) => ({
+    status,
+    count: analytics?.status_breakdown.find((entry) => entry.status === status)?.count ?? 0,
+  }));
+  const totalStatuses = statuses.reduce((total, { count }) => total + count, 0);
+
+  function changeRange(value: number) {
+    setReport(null);
+    setInvoices(null);
+    setWeeks(value);
   }
 
-  if (error || !data) {
-    return (
-      <>
-        <PageHeader title="Overview" />
-        <Card>
-          <EmptyState
-            title="Couldn't load your dashboard"
-            description={error || 'Please try again in a moment.'}
-            action={<Button onClick={() => window.location.reload()}>Retry</Button>}
-          />
-        </Card>
-      </>
-    );
+  function retryDashboard() {
+    if (metrics === 'error') setMetrics(null);
+    if (report === 'error') setReport(null);
+    if (invoices === 'error') setInvoices(null);
+    setRetry((count) => count + 1);
   }
-
-  const { summary } = data;
 
   return (
-    <>
-      <PageHeader
-        title="Dashboard overview"
-        subtitle="Here's what's happening across your business today"
-        actions={
-          <div className="header-actions">
-            <span className="period-chip">
-              <TrendingUp size={15} />
-              {summary.growth_percent >= 0 ? '+' : ''}
-              {summary.growth_percent.toFixed(1)}% growth
-            </span>
-            <Link to="/admin/billing">
-              <Button icon={<ReceiptText size={16} />}>New invoice</Button>
-            </Link>
-          </div>
-        }
-      />
-
-      <div className="stat-grid stat-grid--6">
-        <StatCard
-          label="Today's Sales"
-          value={money(data.today_sales, currency)}
-          icon={<ShoppingCart size={19} />}
-          tone="info"
-          hint={`${data.today_transactions} transactions today`}
-        />
-        <StatCard
-          label="Today's Collections"
-          value={money(data.today_collections, currency)}
-          icon={<Banknote size={19} />}
-          tone="success"
-          hint="Cash received today"
-        />
-        <StatCard
-          label="This Month's Sales"
-          value={money(data.month_sales, currency)}
-          icon={<TrendingUp size={19} />}
-          tone="info"
-          hint={money(data.year_sales, currency) + ' this year'}
-          trend={summary.growth_percent}
-        />
-        <StatCard
-          label="Outstanding"
-          value={money(data.pending_amount, currency)}
-          icon={<CreditCard size={19} />}
-          tone="warning"
-          hint={`${data.pending_invoices} invoices pending`}
-        />
-        <StatCard
-          label="Low Stock"
-          value={data.low_stock_products}
-          icon={<AlertTriangle size={19} />}
-          tone="danger"
-          hint={data.low_stock_products ? 'Items need restocking' : 'All stock levels healthy'}
-        />
-        <StatCard
-          label="Customers"
-          value={data.total_customers}
-          icon={<Users size={19} />}
-          tone="info"
-          hint={`${data.active_customers} active customers`}
-        />
-      </div>
-
-      <div className="grid-12">
-        <div className="col-8">
-          <Card>
-            <CardHeader
-              title="Sales & Collections"
-              subtitle="How revenue is tracking over time"
-              action={
-                <Link to="/admin/analytics" className="text-link">
-                  View report <ArrowRight size={14} />
-                </Link>
-              }
-            />
-            <SalesTrendChart data={data.sales_trend} currency={currency} />
-          </Card>
+    <section className="dashboard" aria-labelledby="dashboard-title">
+      <header className="dashboard-header">
+        <div>
+          <h1 id="dashboard-title" className="ds-title">Dashboard</h1>
+          <p>{business?.name ?? user?.business_name ?? 'Your workspace'}</p>
         </div>
-        <div className="col-4">
-          <Card>
-            <CardHeader title="Payment Methods" subtitle="Share of collections" />
-            <PaymentMethodsChart data={data.payment_methods} currency={currency} />
-          </Card>
+        <div className="dashboard-header__actions">
+          <Select aria-label="Date range" value={weeks} onChange={(event) => changeRange(Number(event.target.value))}>
+            <option value={2}>Last 2 weeks</option>
+            <option value={4}>Last 4 weeks</option>
+            <option value={8}>Last 8 weeks</option>
+          </Select>
         </div>
-      </div>
+      </header>
 
-      <div className="grid-12">
-        <div className="col-6">
-          <Card padded={false}>
-            <div className="card-padded">
-              <CardHeader
-                title="Top Products"
-                subtitle="Best sellers by revenue"
-                action={<Link to="/admin/inventory" className="text-link">All products</Link>}
-              />
+      {(metrics === 'error' || report === 'error' || invoices === 'error') && (
+        <div className="dashboard-notice" role="alert">
+          <span>Some dashboard data couldn’t load.</span>
+          <Button variant="secondary" size="sm" onClick={retryDashboard}>Retry</Button>
+        </div>
+      )}
+
+      <dl className="dashboard-kpis" aria-label="Key metrics">
+        <Metric label="Sales" value={analytics ? amount(analytics.summary.total_sales) : '—'}
+          note={snapshot ? `${amount(snapshot.today_sales)} today` : 'Selected period'} noteTone="info" />
+        <Metric label="Today’s profit" value={snapshot ? snapshot.today_profit === null ? 'Unavailable' : amount(snapshot.today_profit) : '—'}
+          note={snapshot?.today_profit === null ? 'Product cost unavailable' : 'Current day'} />
+        <Metric label="Available stock" value={snapshot ? quantity.format(snapshot.available_stock) : '—'}
+          note="Sellable units on hand" />
+        <Metric label="Low stock" value={snapshot ? quantity.format(snapshot.low_stock_products) : '—'}
+          note="At or below threshold" noteTone={snapshot?.low_stock_products ? 'warning' : 'neutral'}
+          href="/admin/inventory?low_stock_only=true" />
+      </dl>
+
+      <div className="dashboard-insights">
+        <section className="ds-card dashboard-panel dashboard-trend" aria-labelledby="dashboard-trend-title">
+          <div className="dashboard-panel__header">
+            <div>
+              <h2 id="dashboard-trend-title">Sales and collections</h2>
+              <p>{formatDate(period.from_date)} to {formatDate(period.to_date)}</p>
             </div>
-            {data.top_products.length ? (
-              <div className="table-scroll">
-                <table className="data-table data-table--compact">
-                  <thead>
-                    <tr>
-                      <th>Product</th>
-                      <th className="text-right">Qty</th>
-                      <th className="text-right">Revenue</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.top_products.slice(0, 5).map((product, index) => (
-                      <tr key={`${product.product_id ?? 'product'}-${index}`}>
-                        <td>
-                          <div className="cell-with-index">
-                            <span className="rank-index">{index + 1}</span>
-                            <strong>{product.name}</strong>
-                          </div>
-                        </td>
-                        <td className="text-right">{product.quantity_sold}</td>
-                        <td className="text-right strong">{money(product.revenue, currency)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <EmptyState title="No product sales yet" description="Sales will appear here once you create invoices." />
-            )}
-          </Card>
-        </div>
+          </div>
+          {report === null ? <div className="dashboard-chart-message" role="status"><Loader label="Loading trends…" /></div>
+            : trend.some(({ sales, collections }) => sales || collections)
+              ? <SalesBarChart data={trend} currency={currency} height={216} />
+              : <p className="dashboard-chart-message">{report === 'error'
+                ? 'Trend data is unavailable.' : 'No sales or collections in this period.'}</p>}
+        </section>
 
-        <div className="col-6">
-          <Card padded={false}>
-            <div className="card-padded">
-              <CardHeader
-                title="Recent Invoices"
-                subtitle="Latest billing activity"
-                action={<Link to="/admin/billing" className="text-link">All invoices</Link>}
-              />
+        <section className="ds-card dashboard-panel dashboard-statuses" aria-labelledby="dashboard-status-title">
+          <div className="dashboard-panel__header">
+            <div>
+              <h2 id="dashboard-status-title">Invoice status</h2>
+              <p>Invoices issued in this period</p>
             </div>
-            {data.recent_invoices.length ? (
-              <div className="table-scroll">
-                <table className="data-table data-table--compact">
-                  <thead>
-                    <tr>
-                      <th>Invoice</th>
-                      <th>Customer</th>
-                      <th className="text-right">Amount</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.recent_invoices.slice(0, 5).map((invoice) => (
-                      <tr key={invoice.id}>
-                        <td>
-                          <strong className="mono">{invoice.invoice_number}</strong>
-                          <small className="cell-sub">{formatDate(invoice.issue_date)}</small>
-                        </td>
-                        <td>{invoice.customer_name ?? '—'}</td>
-                        <td className="text-right strong">{money(invoice.total_amount, currency)}</td>
-                        <td><StatusBadge status={invoice.status} /></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <EmptyState title="No invoices yet" description="Create your first invoice to get started." />
-            )}
-          </Card>
-        </div>
+          </div>
+          {analytics ? <ul className="dashboard-status-list">
+            {statuses.map(({ status, count }) => <li key={status}>
+              <div><span>{titleCase(status)}</span><strong>{quantity.format(count)}</strong></div>
+              <progress value={count} max={Math.max(totalStatuses, 1)} aria-label={titleCase(status)} />
+            </li>)}
+          </ul> : <p className="dashboard-list-message">{report === 'error' ? 'Invoice statuses are unavailable.' : 'Loading invoice statuses…'}</p>}
+        </section>
       </div>
 
-      <Card>
-        <CardHeader
-          title="Recent Payments"
-          subtitle="The latest collections recorded"
-          action={<Link to="/admin/payments" className="text-link">All payments <ArrowRight size={14} /></Link>}
-        />
-        {data.recent_payments.length ? (
-          <div className="activity-list">
-            {data.recent_payments.slice(0, 6).map((payment) => (
-              <div className="activity-item" key={payment.id}>
-                <span className="activity-item__icon">
-                  <CreditCard size={17} />
-                </span>
-                <div className="activity-item__main">
-                  <strong>{payment.customer_name ?? payment.invoice_number ?? 'Payment'}</strong>
-                  <span>
-                    {payment.invoice_number ? `${payment.invoice_number} · ` : ''}
-                    {titleCase(payment.method)} · {formatDate(payment.created_at, true)}
-                  </span>
-                </div>
-                <span className="activity-item__amount">+{money(payment.amount, currency)}</span>
-                <StatusBadge status={payment.status} />
-              </div>
-            ))}
+      <section className="ds-card dashboard-panel dashboard-activity" aria-labelledby="dashboard-activity-title">
+        <div className="dashboard-panel__header">
+          <div>
+            <h2 id="dashboard-activity-title">Recent invoices</h2>
+            <p>Latest invoices in the selected period</p>
           </div>
-        ) : (
-          <EmptyState title="No payments yet" description="Recorded payments will show up here." />
-        )}
-      </Card>
-    </>
+          <Link to="/admin/billing" className="text-link">View all invoices <ArrowRight size={14} aria-hidden="true" /></Link>
+        </div>
+        {Array.isArray(invoices) && invoices.length ? <ul className="dashboard-invoice-list">
+          {invoices.map((invoice) => (
+            <li key={invoice.id}>
+              <div className="dashboard-invoice-list__identity">
+                <Link to={`/admin/billing?q=${encodeURIComponent(invoice.invoice_number)}`}>{invoice.invoice_number}</Link>
+                <span>{invoice.customer_name ?? 'Walk-in customer'}</span>
+              </div>
+              <time dateTime={invoice.issue_date}>{formatDate(invoice.issue_date)}</time>
+              <StatusBadge status={invoice.status} />
+              <strong>{amount(invoice.total_amount)}</strong>
+            </li>
+          ))}
+        </ul> : <p className="dashboard-list-message">{invoices === null ? 'Loading invoices…'
+          : invoices === 'error' ? 'Recent invoices are unavailable.' : 'No invoices in this period.'}</p>}
+      </section>
+    </section>
   );
 }

@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Integer, Numeric, String, Text
+from sqlalchemy import Boolean, Integer, Numeric, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import BaseModel
@@ -17,7 +17,9 @@ class Business(BaseModel):
     city: Mapped[str | None] = mapped_column(String(100), nullable=True)
     state: Mapped[str | None] = mapped_column(String(100), nullable=True)
     pincode: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    gst_registered: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
     gstin: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    gst_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
     logo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
     # UPI configuration
