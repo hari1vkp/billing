@@ -2041,53 +2041,7 @@ button {
   margin-top: 3px;
   line-height: 1.5;
 }
-.demo-card {
-  margin-top: 42px;
-  max-width: 430px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: 10px;
-  padding: 15px 17px;
-}
-.demo-card__head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--text);
-  font-size: 12.5px;
-}
-.demo-card__body {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  flex-wrap: wrap;
-}
-.demo-card__body code {
-  font-size: 12px;
-  background: var(--subtle);
-  padding: 4px 8px;
-  border-radius: 6px;
-  color: var(--text);
-}
-.demo-card__dot {
-  color: var(--muted);
-}
-.demo-card__button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 12px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--primary-dark);
-  font-size: 12px;
-  font-weight: 500;
-}
-.demo-card__button:hover {
-  text-decoration: underline;
-}
+
 .auth-brand__footer {
   font-size: 11px;
   color: var(--on-dark-muted);

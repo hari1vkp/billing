@@ -9,7 +9,6 @@ import {
   LockKeyhole,
   Mail,
   ReceiptText,
-  ShieldCheck,
   Sparkles,
   Wallet,
 } from 'lucide-react';
@@ -41,12 +40,6 @@ export function Login() {
     } finally {
       setSubmitting(false);
     }
-  }
-
-  function fillDemo() {
-    setEmail('demo@billingapp.com');
-    setPassword('Demo@1234');
-    setError('');
   }
 
   if (!authLoading && user) return <Navigate to={landingFor(user)} replace />;
@@ -100,21 +93,6 @@ export function Login() {
                 <span>Track sales, collections and outstanding balances as they happen.</span>
               </div>
             </div>
-          </div>
-
-          <div className="demo-card">
-            <div className="demo-card__head">
-              <ShieldCheck size={18} />
-              <strong>Explore with the demo account</strong>
-            </div>
-            <div className="demo-card__body">
-              <code>demo@billingapp.com</code>
-              <span className="demo-card__dot">·</span>
-              <code>Demo@1234</code>
-            </div>
-            <button type="button" onClick={fillDemo} className="demo-card__button">
-              Use demo credentials <ArrowRight size={14} />
-            </button>
           </div>
         </div>
         <div className="auth-brand__footer">
