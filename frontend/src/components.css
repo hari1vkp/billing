@@ -4,6 +4,19 @@
   color: var(--color-plum);
 }
 
+.sidebar,
+.topbar {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.topbar input,
+.topbar textarea,
+.user-menu__identity {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 body {
   letter-spacing: -.011em;
   line-height: 1.5;

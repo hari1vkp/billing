@@ -1,8 +1,8 @@
 {
   "platform": "Linux x86_64 / Zorin OS 18.1 (Ubuntu 24.04 base)",
   "package": "target/release/bundle/deb/BillFlow_1.0.0_amd64.deb",
-  "bytes": 68124062,
-  "sha256": "08a1851ba3bec3ed90de8e4c651b528e58441a625583bc793f5246995b62bc54",
+  "bytes": 68124686,
+  "sha256": "b07731a2bf22b487a781280189e8164d755d5bd766b7d7102a43c5147abbda42",
   "package_metadata": [
     "Installed-Size: 147129",
     "Depends: libwebkit2gtk-4.1-0, libgtk-3-0, cups-client, libwebkit2gtk-4.1-0, libgtk-3-0"
@@ -35,5 +35,6 @@
     "AppImage build"
   ],
   "backend_test_evidence_package_sha256": "e41461bc5279e9d96071aa62e729e2ebdca8704c20ce5954dfb4842ed8ecd673",
-  "follow_up_validation": "Removed login demo account panel, credentials, autofill helper and unused CSS. TypeScript/Vite and Linux deb rebuild passed; built JavaScript checked for removed demo strings. Backend unchanged; earlier backend test evidence retained."
+  "follow_up_validation": "Removed login demo account panel, credentials, autofill helper and unused CSS. TypeScript/Vite and Linux deb rebuild passed; built JavaScript checked for removed demo strings. Backend unchanged; earlier backend test evidence retained.",
+  "selection_fix_validation": "Sidebar/topbar user-select:none verified in Linux WebKit; search/account identity user-select:text; invoice content remains selectable. TypeScript/Vite and Linux deb build passed. Backend unchanged; earlier backend test evidence retained."
 }
