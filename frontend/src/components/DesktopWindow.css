@@ -1,0 +1,60 @@
+.desktop-shell { height: 100vh; display: flex; flex-direction: column; }
+.desktop-content { flex: 1; min-height: 0; overflow: auto; }
+.desktop-shell--standalone .desktop-content > * { min-height: 100%; }
+.desktop-titlebar {
+  flex: 0 0 32px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  background: var(--surface);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.window-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-self: stretch;
+  align-items: center;
+  margin-left: auto;
+  padding-left: 8px;
+  gap: 2px;
+  color: inherit;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.window-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: inherit;
+}
+.window-controls button:hover { background: var(--subtle); }
+.window-controls button:focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; }
+.window-controls .window-controls__close:hover { background: var(--danger); color: white; }
+.desktop-shell .topbar { padding-right: 6px; gap: 12px; }
+.desktop-shell .pos-topbar { padding-right: 6px; }
+.pos-topbar .window-controls button:hover { background: var(--on-dark-rule); }
+.pos-topbar .window-controls__close:hover { background: var(--danger); }
+.desktop-shell .topbar__right { gap: 8px; }
+.desktop-shell .topbar-search { width: clamp(120px, 14vw, 220px); }
+.desktop-shell .topbar__titles { min-width: 0; }
+.window-resize { position: fixed; z-index: 10000; }
+.window-resize--north, .window-resize--south { left: 6px; right: 6px; height: 4px; cursor: ns-resize; }
+.window-resize--north { top: 0; }
+.window-resize--south { bottom: 0; }
+.window-resize--east, .window-resize--west { top: 6px; bottom: 6px; width: 4px; cursor: ew-resize; }
+.window-resize--east { right: 0; }
+.window-resize--west { left: 0; }
+.window-resize--northeast, .window-resize--northwest, .window-resize--southeast, .window-resize--southwest { width: 6px; height: 6px; }
+.window-resize--northeast { top: 0; right: 0; cursor: nesw-resize; }
+.window-resize--northwest { top: 0; left: 0; cursor: nwse-resize; }
+.window-resize--southeast { bottom: 0; right: 0; cursor: nwse-resize; }
+.window-resize--southwest { bottom: 0; left: 0; cursor: nesw-resize; }

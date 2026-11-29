@@ -25,6 +25,7 @@ pub fn open_customer_display(app: tauri::AppHandle, terminal: String) -> Result<
         tauri::WebviewUrl::App(url.into()),
     )
     .title("BillFlow Customer Display")
+    .decorations(false)
     .inner_size(1000.0, 700.0)
     .build()
     .map(|_| ())

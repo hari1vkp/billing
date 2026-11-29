@@ -1,10 +1,10 @@
 {
   "platform": "Linux x86_64 / Zorin OS 18.1 (Ubuntu 24.04 base)",
   "package": "target/release/bundle/deb/BillFlow_1.0.0_amd64.deb",
-  "bytes": 68124686,
-  "sha256": "b07731a2bf22b487a781280189e8164d755d5bd766b7d7102a43c5147abbda42",
+  "bytes": 68131876,
+  "sha256": "799efa320309005a57c2d96f2588613fd4ffcbcbf9667715a96250914cd5502a",
   "package_metadata": [
-    "Installed-Size: 147129",
+    "Installed-Size: 147150",
     "Depends: libwebkit2gtk-4.1-0, libgtk-3-0, cups-client, libwebkit2gtk-4.1-0, libgtk-3-0"
   ],
   "native_release_build": "npm run tauri:build -- --bundles deb: passed",
@@ -22,7 +22,7 @@
     "integration_passed": 3
   },
   "frontend_build": "TypeScript + Vite passed; no chunk size warning",
-  "initial_static_js_bytes": 352149,
+  "initial_static_js_bytes": 363151,
   "format_and_syntax_checks": "git diff --check; rustfmt on changed native files; Python AST parse; bash -n linux-app/build.sh: passed",
   "existing_user_data": "Original legacy file unchanged. Preview validated 7 invoices / 12 items / 6 payments. No desktop database activated by this audit.",
   "not_verified": [
@@ -36,5 +36,45 @@
   ],
   "backend_test_evidence_package_sha256": "e41461bc5279e9d96071aa62e729e2ebdca8704c20ce5954dfb4842ed8ecd673",
   "follow_up_validation": "Removed login demo account panel, credentials, autofill helper and unused CSS. TypeScript/Vite and Linux deb rebuild passed; built JavaScript checked for removed demo strings. Backend unchanged; earlier backend test evidence retained.",
-  "selection_fix_validation": "Sidebar/topbar user-select:none verified in Linux WebKit; search/account identity user-select:text; invoice content remains selectable. TypeScript/Vite and Linux deb build passed. Backend unchanged; earlier backend test evidence retained."
+  "selection_fix_validation": "Sidebar/topbar user-select:none verified in Linux WebKit; search/account identity user-select:text; invoice content remains selectable. TypeScript/Vite and Linux deb build passed. Backend unchanged; earlier backend test evidence retained.",
+  "custom_window_controls": {
+    "installed_package": "dpkg -i completed; installed /usr/bin/billflow-tauri passed native WebDriver checks with isolated data",
+    "x11": {
+      "backend": "x11",
+      "native_decorations": false,
+      "controls": "minimize/maximize/restore/double-click/close",
+      "owner_and_pos": true,
+      "themes": {
+        "light": "rgb(25, 23, 28)",
+        "dark": "rgb(245, 245, 245)"
+      },
+      "data_isolated": true,
+      "compositor_drag_resize_snap": "Requires physical pointer verification; not proven by WebDriver",
+      "minimize_state": "Native minimized state verified"
+    },
+    "wayland": {
+      "backend": "wayland",
+      "native_decorations": false,
+      "controls": "minimize/maximize/restore/double-click/close",
+      "owner_and_pos": true,
+      "themes": {
+        "light": "rgb(25, 23, 28)",
+        "dark": "rgb(245, 245, 245)"
+      },
+      "data_isolated": true,
+      "compositor_drag_resize_snap": "Requires physical pointer verification; not proven by WebDriver",
+      "minimize_state": "Minimize clicked; compositor did not report minimized state in the earlier run; physical check required"
+    },
+    "rust_workspace_tests": {
+      "unit_passed": 12,
+      "integration_passed": 3
+    },
+    "backend": "Unchanged; prior backend test evidence retained, not rerun for this UI/window-only change",
+    "limits": [
+      "Windows build/runtime not available",
+      "Physical compositor dragging, edge resizing, and snapping not verified",
+      "Wayland minimized state not confirmed by compositor",
+      "Secondary customer-display controls use the shared fallback; secondary window not exercised"
+    ]
+  }
 }

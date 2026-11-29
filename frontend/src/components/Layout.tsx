@@ -28,6 +28,7 @@ import { useAuth } from '../context/AuthContext';
 import { isGstRegistered } from '../gst';
 import { readOnboarding } from '../onboarding/state';
 import { ThemeToggle } from './ThemeToggle';
+import { useDesktopHeader } from './DesktopWindow';
 import { initials, titleCase } from './UI';
 
 const welcomeItem = { to: '/welcome', label: 'Getting Started', icon: ListChecks, end: true };
@@ -59,6 +60,7 @@ const TITLES: Record<string, { title: string; subtitle?: string }> = {
 };
 
 export function Layout() {
+  const desktopHeader = useDesktopHeader();
   const { user, business, logout } = useAuth();
   const location = useLocation();
   const isOverview = Boolean(useMatch('/admin'));
@@ -203,7 +205,7 @@ export function Layout() {
       </aside>
 
       <div className="main-shell">
-        <header className="topbar">
+        <header className="topbar" ref={desktopHeader} data-tauri-drag-region="deep">
           <div className="topbar__left">
             <button
               type="button"

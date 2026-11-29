@@ -11,12 +11,14 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { initials, titleCase } from './UI';
 import { ThemeToggle } from './ThemeToggle';
+import { useDesktopHeader } from './DesktopWindow';
 
 /**
  * The cashier shell — a single, focused top bar with no analytics, reports,
  * settings or management navigation. Managers get a single "Admin" shortcut.
  */
 export function StaffLayout() {
+  const desktopHeader = useDesktopHeader();
   const { user, business, logout } = useAuth();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -40,7 +42,7 @@ export function StaffLayout() {
 
   return (
     <div className="pos-shell">
-      <header className="pos-topbar">
+      <header className="pos-topbar" ref={desktopHeader} data-tauri-drag-region="deep">
         <div className="pos-topbar__left">
           <Link to="/pos" className="pos-brand" aria-label="BillFlow POS home">
             <span className="brand-mark brand-mark--light">
