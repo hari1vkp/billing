@@ -107,12 +107,32 @@
       "pages": 1,
       "bytes": 3747
     },
-    "installation": "Built/tested; deferred while existing app is open, pending unfinished-sale confirmation",
+    "installation": "dpkg -i succeeded after unfinished-sale confirmation; updated installed binary and packaged backend observed running with the standard data directory",
     "not_verified": [
       "Physical printing (configured printer offline)",
       "Native save dialog/spool completion",
       "Windows runtime",
       "PostgreSQL widening on a running PostgreSQL server"
-    ]
+    ],
+    "installed_native_ui": {
+      "native_desktop": true,
+      "temporary_data": true,
+      "templates": [
+        "studio",
+        "ledger",
+        "minimal",
+        "thermal"
+      ],
+      "customer_visible_internal_ids": false,
+      "paper_readable_in_both_themes": true,
+      "print_data": "Selected thermal PDF fetched; stopped before OS save dialog/spooling",
+      "pdf_export_data": "Selected ledger PDF fetched; stopped before OS save dialog"
+    },
+    "data_preservation": {
+      "database_unchanged_during_install": true,
+      "recovery_backup_created": true,
+      "recovery_backup_integrity_check": "passed",
+      "installed_binary_matches_tested_package": true
+    }
   }
 }

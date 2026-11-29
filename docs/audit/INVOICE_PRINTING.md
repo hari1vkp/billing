@@ -38,6 +38,6 @@ Build with `npm run tauri:build -- --bundles deb`. The installer is `target/rele
 
 ## Installation and limits
 
-The new package is built and tested. The existing app is open; replacement/restart is deferred until the user confirms there is no unfinished sale. No real customer data was modified by the isolated tests.
+After the user confirmed there was no unfinished sale, the verified package was installed with `dpkg -i`. A private recovery backup was created and passed SQLite integrity checking. The existing database file hash was identical before and after package installation. The installed executable matched the tested package byte-for-byte. Native UI verification also passed against `/usr/bin/billflow-tauri` using isolated test data. The updated executable and its packaged backend were then observed running with the normal application-data directory. No duplicate instance was launched.
 
 Physical printer output was not verified: the configured printer is disabled/offline. Native save-dialog completion, OS spool completion, Windows execution and the PostgreSQL widening were not exercised on this Linux host. Browser thermal printing still requires the printer's 80 mm paper setting; the desktop PDF itself has the exact paper width.
