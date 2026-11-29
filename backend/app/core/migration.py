@@ -64,8 +64,12 @@ def run_migrations(engine: Engine) -> None:
     }
 
     user_columns = {column["name"] for column in inspector.get_columns("users")} if "users" in table_names else set()
+    logo_column = next((c for c in inspector.get_columns("businesses") if c["name"] == "logo_url"), None) if "businesses" in table_names else None
 
     with engine.begin() as conn:
+        # SQLite does not enforce VARCHAR lengths; PostgreSQL needs this lossless widening.
+        if engine.dialect.name == "postgresql" and logo_column and getattr(logo_column["type"], "length", None):
+            conn.execute(text("ALTER TABLE businesses ALTER COLUMN logo_url TYPE TEXT"))
         if {"business_id", "issue_date", "created_at"} <= gst_columns.get("invoices", set()):
             conn.execute(text("CREATE INDEX IF NOT EXISTS ix_invoice_business_date ON invoices (business_id, issue_date, created_at)"))
         if user_columns:

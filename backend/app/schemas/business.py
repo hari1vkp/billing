@@ -41,6 +41,7 @@ class BusinessUpdate(BaseModel):
     city: str | None = None
     state: str | None = None
     pincode: str | None = None
+    logo_url: str | None = None
     gst_registered: bool = False
     gstin: str | None = None
     gst_type: GstType | None = None
@@ -51,6 +52,12 @@ class BusinessUpdate(BaseModel):
     invoice_footer: str | None = None
     default_gst_rate: float | None = Field(default=None, ge=0, le=100)
     low_stock_threshold: int | None = Field(default=None, ge=0)
+
+    @field_validator("logo_url")
+    @classmethod
+    def validate_logo(cls, value: str | None) -> str | None:
+        from app.services.branding import normalize_logo
+        return normalize_logo(value)
 
 
 class UserCreateRequest(BaseModel):

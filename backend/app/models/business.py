@@ -21,7 +21,7 @@ class Business(BaseModel):
     gst_registered: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
     gstin: Mapped[str | None] = mapped_column(String(20), nullable=True)
     gst_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
-    logo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    logo_url: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # UPI configuration
     upi_id: Mapped[str | None] = mapped_column(String(120), nullable=True)

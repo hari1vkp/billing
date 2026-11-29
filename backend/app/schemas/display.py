@@ -53,7 +53,7 @@ class DisplayData(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     shop_name: str = Field(min_length=1, max_length=200)
-    logo_url: str | None = Field(default=None, max_length=500)
+    logo_url: str | None = Field(default=None, max_length=200_000)
     currency: str | None = Field(default=None, min_length=3, max_length=3)
     items: list[DisplayItem] | None = Field(default=None, max_length=200)
     item_count: float | None = Field(default=None, ge=0, le=20_000_000)
