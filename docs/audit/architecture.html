@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BillFlow architecture audit</title>
+<style>
+:root{color-scheme:dark;--foreground:#f7f5f0;--muted-foreground:#a8a297;--card:#1e1e1e;--border:#34312d;--primary:#ff6a00;--radius:8px;--font-sans:system-ui,sans-serif}body{margin:0;color:var(--foreground);font:14px/1.5 var(--font-sans)}h2{font-size:19px;margin:20px 0 6px}p{color:var(--muted-foreground);margin:6px 0 14px}.flow{display:grid;grid-template-columns:1fr 28px 1fr 28px 1fr;align-items:center;gap:3px}.box{background:var(--card);border:1px solid var(--border);padding:12px;border-radius:var(--radius);text-align:center}.box b{display:block}.box small{display:block;color:var(--muted-foreground);margin-top:5px}.arrow{text-align:center;font-size:20px;color:var(--primary)}.line{padding:8px 0;color:var(--muted-foreground);text-align:center}.notice{border-left:3px solid var(--primary);padding:8px 12px;margin:12px 0;background:var(--card)}.data{display:grid;grid-template-columns:1fr 1fr;gap:12px}.data div{border-top:1px solid var(--border);padding:10px 0}.data span{color:var(--muted-foreground);display:block}footer{color:var(--muted-foreground);font-size:12px;border-top:1px solid var(--border);padding-top:10px;margin-top:16px}@media(max-width:500px){.flow{grid-template-columns:1fr}.arrow{transform:rotate(90deg)}.data{grid-template-columns:1fr}}
+</style>
+<h2>Current: two disconnected data stores</h2>
+<p>Observed source architecture · 29 November 2026</p>
+<div class="flow"><div class="box"><b>React UI</b><small>Tauri window or browser</small></div><div class="arrow">→</div><div class="box"><b>FastAPI</b><small>Must run independently</small></div><div class="arrow">→</div><div class="box"><b>PostgreSQL</b><small>Invoices, customers, stock</small></div></div>
+<div class="line">Separate native path: React invoke → Rust commands → local SQLite</div>
+<div class="notice">Native backups cover the separate SQLite file. They do not protect the invoices served to the UI by FastAPI.</div>
+<h2>Proposed: one authoritative local store</h2>
+<p>Pending architectural approval · no conversion implemented</p>
+<div class="flow"><div class="box"><b>Installed Tauri app</b><small>Bundled existing React UI</small></div><div class="arrow">→</div><div class="box"><b>Managed local API</b><small>Packaged Python services</small></div><div class="arrow">→</div><div class="box"><b>Local SQLite</b><small>OS application-data directory</small></div></div>
+<div class="line">Tauri owns startup/shutdown · private loopback transport · local password authentication</div>
+<div class="flow"><div class="box"><b>Local services</b><small>Invoice / GST / stock / analytics</small></div><div class="arrow">→</div><div class="box"><b>PDF / CSV / QR</b><small>Generated without internet</small></div><div class="arrow">→</div><div class="box"><b>Native actions</b><small>Save / print / backup / restore</small></div></div>
+<p>Optional Google sign-in, external barcode enrichment and hosted workspaces remain explicit. No automatic database switching or cloud synchronization is proposed.</p>
+<h2>Transaction and data relationships</h2>
+<div class="data"><div><b>Business → users / customers / products</b><span>Tenant-scoped access and local account lifecycle</span></div><div><b>Customer → invoice → items / payments</b><span>Number, GST snapshots, balance and stock state</span></div><div><b>Product → stock movements</b><span>Checkout writes invoice, payments, stock and audit atomically</span></div><div><b>Supplier → reminders / visits / purchases</b><span>Purchase items feed the existing inventory flow</span></div><div><b>User → shifts / payouts</b><span>Cash movements, staff expenses and payroll reporting</span></div><div><b>Backup → validated staging → live store</b><span>Recovery backup and migration before activation</span></div></div>
+<footer>Source: repository source review. Full 23-table model diagram, evidence, baseline measurements, limitations and migration gates are in docs/audit/REPORT.md.</footer>
+</html>
