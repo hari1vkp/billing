@@ -93,6 +93,8 @@ def create_user(
     exists = db.execute(select(User).where(User.email == data.email)).scalar_one_or_none()
     if exists:
         raise HTTPException(status_code=400, detail="Email already in use")
+    if data.salary_cycle and (data.role != "staff" or not data.salary_amount):
+        raise HTTPException(400, "Choose a staff pay cycle and enter a positive salary rate.")
     new_user = User(
         business_id=user.business_id,
         full_name=data.full_name,
@@ -100,6 +102,9 @@ def create_user(
         phone=data.phone,
         hashed_password=security.hash_password(data.password),
         role=data.role,
+        salary_cycle=data.salary_cycle,
+        salary_amount=data.salary_amount if data.salary_cycle else None,
+        salary_active=data.salary_active,
     )
     db.add(new_user)
     db.flush()

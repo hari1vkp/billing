@@ -141,16 +141,25 @@ def recalculate(invoice: Invoice) -> None:
 
 
 def recompute_status(invoice: Invoice) -> None:
+    """Keep document `status` and canonical `payment_status` in sync.
+
+    `status` remains the legacy lifecycle enum (draft/unpaid/partially_paid/
+    paid/cancelled); `payment_status` is the canonical payment state
+    (unpaid/partial/paid) derived solely from paid_amount vs total_amount.
+    """
     if invoice.status == "cancelled":
         return
     paid = Decimal(str(invoice.paid_amount or 0))
     total = Decimal(str(invoice.total_amount or 0))
     if paid <= 0:
         invoice.status = "draft" if invoice.status == "draft" else "unpaid"
+        invoice.payment_status = "unpaid"
     elif paid >= total:
         invoice.status = "paid"
+        invoice.payment_status = "paid"
     else:
         invoice.status = "partially_paid"
+        invoice.payment_status = "partial"
 
 
 WALK_IN_CUSTOMER = "Walk-in Customer"
@@ -326,7 +335,7 @@ def update_invoice(
     user_id: str | None = None,
 ) -> Invoice:
     repo = InvoiceRepository(db)
-    invoice = repo.get_with_items(business_id, invoice_id)
+    invoice = repo.lock_for_update(business_id, invoice_id)
     if not invoice:
         raise NotFoundError("Invoice not found")
     if invoice.status == "cancelled":
@@ -334,6 +343,13 @@ def update_invoice(
 
     payload = data.model_dump(exclude_unset=True)
     items_dto = payload.pop("items", None)
+    if invoice.stock_adjusted and (
+        items_dto is not None or any(
+            key in payload and payload[key] != getattr(invoice, key)
+            for key in ("customer_id", "pricing_mode", "discount_percent")
+        )
+    ):
+        raise ValidationError("Items, pricing and customer cannot change after completing the sale.")
 
     # Use the invoice's original tax profile when editing existing records.
     registered = invoice.gst_registered if invoice.gst_registered is not None else bool(invoice.tax_amount)

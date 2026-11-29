@@ -37,6 +37,13 @@ class InvoiceRepository(BaseRepository[Invoice]):
         sequence = (business.invoice_sequence or 0) if business else 0
         return f"{prefix}-{date.today().year}-{sequence + 1:05d}"
 
+    def lock_for_update(self, business_id: str, invoice_id: str) -> Invoice | None:
+        """Lock the invoice row so concurrent payments cannot oversettle it."""
+        stmt = select(Invoice).where(
+            Invoice.business_id == business_id, Invoice.id == invoice_id
+        ).with_for_update().execution_options(populate_existing=True)
+        return self.db.execute(stmt).scalar_one_or_none()
+
     def get_with_items(self, business_id: str, invoice_id: str) -> Invoice | None:
         stmt = (
             select(Invoice)

@@ -3,7 +3,7 @@
 from calendar import monthrange
 from datetime import date, datetime, time, timedelta, timezone
 
-from sqlalchemy import Date, exists, func, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
 from app.models.customer import Customer
@@ -32,12 +32,12 @@ def _f(value) -> float:
 
 def _payment_date_col():
     # Confirmed payments use payment_date when supplied, else creation date.
-    return func.coalesce(Payment.payment_date, func.cast(Payment.created_at, Date))
+    return func.coalesce(Payment.payment_date, func.date(Payment.created_at))
 
 
 def _sales_sum(db, business_id, start: date | None, end: date | None) -> float:
     stmt = select(func.coalesce(func.sum(Invoice.total_amount), 0)).where(
-        Invoice.business_id == business_id, Invoice.status != "cancelled"
+        Invoice.business_id == business_id, Invoice.status.in_(("unpaid", "partially_paid", "paid"))
     )
     if start:
         stmt = stmt.where(Invoice.issue_date >= start)
@@ -48,7 +48,7 @@ def _sales_sum(db, business_id, start: date | None, end: date | None) -> float:
 
 def _invoice_count(db, business_id, start, end) -> int:
     stmt = select(func.count(Invoice.id)).where(
-        Invoice.business_id == business_id, Invoice.status != "cancelled"
+        Invoice.business_id == business_id, Invoice.status.in_(("unpaid", "partially_paid", "paid"))
     )
     if start:
         stmt = stmt.where(Invoice.issue_date >= start)
@@ -159,6 +159,7 @@ def build_analytics(
         ).where(
             Invoice.business_id == business_id,
             Invoice.status.in_(["unpaid", "partially_paid"]),
+            Invoice.balance_amount > 0,
         )
     ).one()
     pending_amount, pending_invoices = _f(outstanding_row[0]), int(outstanding_row[1])
@@ -243,7 +244,7 @@ def build_analytics(
             func.coalesce(func.sum(Invoice.balance_amount), 0),
         )
         .join(Invoice, Invoice.customer_id == Customer.id)
-        .where(Invoice.business_id == business_id, Invoice.status != "cancelled")
+        .where(Invoice.business_id == business_id, Invoice.status.in_(("unpaid", "partially_paid", "paid")))
         .group_by(Customer.id, Customer.name)
         .order_by(func.sum(Invoice.total_amount).desc())
         .limit(5)
@@ -372,3 +373,25 @@ def sales_csv_rows(db, business_id, from_date, to_date):
             ]
         )
     return out
+
+
+def staff_expense_totals(db: Session, business_id: str, period: str) -> dict:
+    from app.core.pay_period import local_today, period_start, utc_start
+    from app.models.staff_payout import StaffPayout
+
+    today = local_today()
+    start = period_start({"day": "daily", "week": "weekly", "month": "monthly"}[period], today)
+    rows = db.execute(
+        select(StaffPayout.payment_method, func.sum(StaffPayout.amount))
+        .where(
+            StaffPayout.business_id == business_id,
+            StaffPayout.paid_at >= utc_start(start),
+            StaffPayout.paid_at < utc_start(today + timedelta(days=1)),
+        ).group_by(StaffPayout.payment_method)
+    ).all()
+    amounts = dict(rows)
+    return {
+        "total_paid": _f(sum(amounts.values())),
+        "cash_paid": _f(amounts.get("cash_drawer")),
+        "upi_bank_paid": _f(amounts.get("upi", 0) + amounts.get("bank_transfer", 0)),
+    }

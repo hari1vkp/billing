@@ -170,6 +170,16 @@
   color: var(--primary);
 }
 
+.dashboard-collections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 0 0 16px;
+}
+.dashboard-collections dt { color: var(--color-muted-foreground); font-size: 12px; }
+.dashboard-collections small { margin-inline-start: 4px; }
+.dashboard-collections dd { margin: 4px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+
 .dashboard-status-list progress::-webkit-progress-bar { background: var(--subtle); }
 .dashboard-status-list progress::-webkit-progress-value { background: var(--primary); }
 .dashboard-status-list progress::-moz-progress-bar { background: var(--primary); }

@@ -1,4 +1,6 @@
-from sqlalchemy import Boolean, Enum, ForeignKey, String, Text
+from decimal import Decimal
+
+from sqlalchemy import Boolean, Enum, ForeignKey, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import BaseModel
@@ -19,6 +21,10 @@ class Customer(BaseModel):
     pincode: Mapped[str | None] = mapped_column(String(20), nullable=True)
     gstin: Mapped[str | None] = mapped_column(String(20), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # NULL leaves the customer's credit balance uncapped.
+    credit_limit: Mapped[Decimal | None] = mapped_column(
+        Numeric(14, 2), nullable=True, default=None
+    )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 

@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.api.display_ws import router as display_ws_router
 from app.api.router import api_router
 from app.core.config import settings
 from app.core.database import engine
@@ -34,6 +35,8 @@ app.add_middleware(
 )
 
 app.include_router(api_router)
+# Public display socket lives at the root path, outside /api/v1.
+app.include_router(display_ws_router)
 
 
 @app.on_event("startup")

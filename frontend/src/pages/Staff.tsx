@@ -23,14 +23,69 @@ import {
   Select,
   formatDate,
   initials,
+  money,
   useToast,
 } from '../components/UI';
 import type { AppUser } from '../types';
+import { cycleLabels, StaffPayoutModal, type PayCycle, type PayrollStaff } from '../components/StaffPayoutModal';
+import { StaffPayoutHistory } from '../components/StaffPayoutHistory';
+import '../components/StaffPayroll.css';
+
+type Member = AppUser & PayrollStaff;
+const emptyPay = {salary_cycle: '' as PayCycle | '', salary_amount: '', salary_active: true};
+const cycleSuffix = {daily: 'day', weekly: 'week', monthly: 'mo'};
+
+function Compensation({value, onChange}: {
+  value: typeof emptyPay; onChange: (value: typeof emptyPay) => void;
+}) {
+  return <div className="form-stack payroll-compensation">
+    <h3>Compensation</h3>
+    <div className="form-grid form-grid--2">
+      <Field label="Pay cycle"><Select value={value.salary_cycle}
+        onChange={event => onChange({...value, salary_cycle: event.target.value as PayCycle | ''})}>
+        <option value="">Unpaid</option>
+        {Object.entries(cycleLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+      </Select></Field>
+      {value.salary_cycle && <Field label="Salary rate"><Input required type="number" min="0.01" step="0.01"
+        value={value.salary_amount} onChange={event => onChange({...value, salary_amount: event.target.value})} /></Field>}
+    </div>
+    {value.salary_cycle && <label><input type="checkbox" checked={value.salary_active}
+      onChange={event => onChange({...value, salary_active: event.target.checked})} /> Salary active</label>}
+  </div>;
+}
+
 
 export function Staff() {
-  const { user } = useAuth();
+  const { user, business } = useAuth();
+  const currency = business?.currency ?? 'INR';
+  const [pay, setPay] = useState(emptyPay);
+  const [editTarget, setEditTarget] = useState<Member>();
+  const [payTarget, setPayTarget] = useState<PayrollStaff>();
+  const [revision, setRevision] = useState(0);
+  const payrollChanged = () => setRevision(value => value + 1);
+
+  function compensationPayload() {
+    return {...pay, salary_cycle: pay.salary_cycle || null,
+      salary_amount: pay.salary_cycle ? pay.salary_amount : null};
+  }
+
+  async function saveCompensation(event: FormEvent) {
+    event.preventDefault();
+    if (!editTarget || saving) return;
+    setSaving(true);
+    try {
+      const updated = await api.patch<PayrollStaff>(`/staff/${editTarget.id}/compensation`, compensationPayload());
+      setMembers(previous => previous.map(member => member.id === updated.id ? {...member, ...updated} : member));
+      setEditTarget(undefined);
+      payrollChanged();
+      toast.success('Compensation saved.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not save compensation.');
+    } finally { setSaving(false); }
+  }
+
   const toast = useToast();
-  const [members, setMembers] = useState<AppUser[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [queryInput, setQueryInput] = useState('');
   const [query, setQuery] = useState('');
@@ -48,7 +103,7 @@ export function Staff() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setMembers(await api.get<AppUser[]>('/business/users'));
+      setMembers(await api.get<Member[]>('/business/users'));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not load staff members.');
     } finally {
@@ -74,17 +129,20 @@ export function Staff() {
 
   async function createMember(event: FormEvent) {
     event.preventDefault();
+    if (saving) return;
     setSaving(true);
     try {
-      const created = await api.post<AppUser>('/business/users', {
+      const created = await api.post<Member>('/business/users', {
         full_name: form.full_name.trim(),
         email: form.email.trim(),
         ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
         password: form.password,
         role: form.role,
+        ...(form.role === 'staff' ? compensationPayload() : {}),
       });
       setMembers((previous) => [...previous, created]);
       setModalOpen(false);
+      payrollChanged();
       setForm({ full_name: '', email: '', phone: '', password: '', role: 'staff' });
       toast.success('Team member added successfully.');
     } catch (error) {
@@ -133,7 +191,7 @@ export function Staff() {
         title="Staff"
         subtitle="Manage who can use the POS and what they can access"
         actions={
-          <Button icon={<UserPlus size={16} />} onClick={() => setModalOpen(true)}>
+          <Button icon={<UserPlus size={16} />} onClick={() => { setPay(emptyPay); setModalOpen(true); }}>
             Add staff
           </Button>
         }
@@ -165,6 +223,7 @@ export function Staff() {
                   <th>Role</th>
                   <th>Status</th>
                   <th>Joined</th>
+                  <th>Compensation</th>
                   <th className="text-right">Actions</th>
                 </tr>
               </thead>
@@ -196,9 +255,19 @@ export function Staff() {
                         {member.is_active ? 'Active' : 'Inactive'}
                       </Badge>
                     </td>
-                    <td>{formatDate(member.created_at)}</td>
+                    <td>{member.role !== 'staff' ? '—' : member.salary_cycle && member.salary_active !== false
+                      ? <span className="badge-soft payroll-rate">{money(Number(member.salary_amount), currency)} / {cycleSuffix[member.salary_cycle]}</span>
+                      : <span className="muted small">{member.salary_cycle ? 'Paused' : 'Unpaid'}</span>}</td>
                     <td>
                       <div className="row-actions row-actions--end">
+                        {member.role === 'staff' && <>
+                          <Button size="sm" variant="secondary" onClick={() => {
+                            setPay({salary_cycle: member.salary_cycle ?? '', salary_active: member.salary_active !== false,
+                              salary_amount: member.salary_amount == null ? '' : String(member.salary_amount)});
+                            setEditTarget(member);
+                          }}>Edit pay</Button>
+                          {member.is_active && <Button size="sm" variant="secondary" onClick={() => setPayTarget(member)}>Pay / Log Expense</Button>}
+                        </>}
                         {member.id !== user?.id && (
                           <button
                             type="button"
@@ -224,6 +293,18 @@ export function Staff() {
           />
         )}
       </Card>
+
+      <StaffPayoutHistory members={members.filter(member => member.role === 'staff')}
+        currency={currency} revision={revision} onPay={setPayTarget} />
+      <StaffPayoutModal key={payTarget?.id} open={Boolean(payTarget)} staff={payTarget}
+        onClose={() => setPayTarget(undefined)} onSaved={payrollChanged} />
+      <Modal open={Boolean(editTarget)} onClose={() => { if (!saving) setEditTarget(undefined); }}
+        title="Edit compensation" subtitle={editTarget?.full_name}
+        footer={<Button type="submit" form="staff-compensation-form" loading={saving}>Save compensation</Button>}>
+        <form id="staff-compensation-form" onSubmit={saveCompensation}>
+          <Compensation value={pay} onChange={setPay} />
+        </form>
+      </Modal>
 
       <Card className="staff-info-card">
         <ShieldCheck size={18} />
@@ -269,6 +350,7 @@ export function Staff() {
               </Select>
             </Field>
           </div>
+          {form.role === 'staff' && <Compensation value={pay} onChange={setPay} />}
           <Field label="Temporary password" required hint="At least 8 characters — share it with them securely.">
             <Input type="password" required minLength={8} value={form.password}
               onChange={(event) => setForm({ ...form, password: event.target.value })} />

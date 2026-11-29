@@ -1,0 +1,154 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Inter Tight';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: block;
+      src: url('assets/fonts/inter-tight-latin.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: block;
+      src: url('assets/fonts/inter-latin.woff2') format('woff2');
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #ecebed;
+      font-family: 'Inter', sans-serif;
+      color: #19171c;
+    }
+    .window {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #ffffff;
+      z-index: 1;
+    }
+    #insights-shot {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 3840px;
+      height: 2160px;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+    #panel {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 520px;
+      height: 1080px;
+      background: #ecebed;
+      border-right: 1px solid #d9d7dc;
+      z-index: 6;
+      box-shadow: 24px 0 64px -52px rgba(25, 23, 28, 0.24);
+    }
+    .kicker {
+      position: absolute;
+      left: 44px;
+      top: 286px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 28px;
+      letter-spacing: -0.01em;
+      color: #7a40ed;
+    }
+    .title {
+      position: absolute;
+      left: 42px;
+      top: 326px;
+      width: 442px;
+      font-family: 'Inter Tight', 'Inter', sans-serif;
+      font-weight: 800;
+      font-size: 66px;
+      line-height: 0.98;
+      letter-spacing: -0.045em;
+      color: #19171c;
+    }
+    .title span { display: block; }
+    #panel-rule {
+      position: absolute;
+      left: 46px;
+      top: 510px;
+      width: 196px;
+      height: 7px;
+      border-radius: 4px;
+      background: #7a40ed;
+      transform-origin: 0 50%;
+    }
+    .sub {
+      position: absolute;
+      left: 46px;
+      top: 552px;
+      width: 380px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 28px;
+      line-height: 1.4;
+      letter-spacing: -0.012em;
+      color: #56565c;
+    }
+  </style>
+
+  <div id="root" data-composition-id="insights" data-width="1920" data-height="1080">
+    <div class="window" data-layout-allow-overflow="true">
+      <img id="insights-shot" src="assets/screens/c06-analytics.png" alt="BillFlow Analytics and Reports with 88,128 rupees 91 paise invoiced and 64,557 rupees 25 paise collected" />
+    </div>
+
+    <div id="panel" data-layout-allow-overflow>
+      <span class="kicker">After the sale</span>
+      <div class="title"><span>Every sale,</span><span>accounted for.</span></div>
+      <div id="panel-rule"></div>
+      <p class="sub">Sales. Collections. Receivables.</p>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo('#insights-shot',
+      { x: 240, y: -100, scale: 0.57 },
+      { x: 215, y: -94, scale: 0.575, duration: 0.6, ease: 'power2.out' }, 0);
+
+    tl.fromTo('#panel',
+      { x: -50, opacity: 0 },
+      { x: 0, opacity: 1, duration: 0.34, ease: 'power4.out' }, 0.02);
+
+    tl.fromTo('.title span',
+      { opacity: 0, filter: 'blur(6px)' },
+      { opacity: 1, filter: 'blur(0px)', duration: 0.16, ease: 'power4.out', stagger: 0.07 }, 0.18);
+
+    tl.fromTo('#panel-rule',
+      { scaleX: 0 },
+      { scaleX: 1, duration: 0.34, ease: 'expo.out' }, 0.66);
+
+    tl.fromTo('.sub',
+      { opacity: 0, filter: 'blur(4px)' },
+      { opacity: 1, filter: 'blur(0px)', duration: 0.28, ease: 'power2.out' }, 0.88);
+
+    tl.to('#panel',
+      { x: -540, duration: 0.38, ease: 'power3.in' }, 2.42);
+
+    tl.to('#insights-shot',
+      { x: 0, y: 0, scale: 0.5, duration: 0.66, ease: 'power3.inOut' }, 2.52);
+
+    tl.to('#insights-shot',
+      { x: -58, y: -32, scale: 0.53, duration: 0.86, ease: 'power2.inOut' }, 3.26);
+
+    tl.to('#insights-shot',
+      { x: -144, y: -220, scale: 0.575, duration: 0.82, ease: 'power3.inOut' }, 4.2);
+
+    tl.to('#insights-shot',
+      { x: -350, y: -220, scale: 0.6, duration: 1.0, ease: 'power2.inOut' }, 5.05);
+
+    window.__timelines['insights'] = tl;
+  </script>
+</template>

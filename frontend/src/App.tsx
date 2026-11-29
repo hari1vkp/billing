@@ -6,6 +6,7 @@ import { Loader } from './components/UI';
 import { useAuth } from './context/AuthContext';
 import { Login } from './pages/Login';
 import { PublicPayment } from './pages/PublicPayment';
+import { CustomerDisplay } from './pages/CustomerDisplay';
 import { Dashboard } from './pages/Dashboard';
 import { Billing } from './pages/Billing';
 import { Inventory } from './pages/Inventory';
@@ -63,6 +64,8 @@ export default function App() {
       <Route path="/privacy" element={<ReferencePage page="privacy" />} />
       <Route path="/guide" element={<ReferencePage page="guide" />} />
       <Route path="/pay/:token" element={<PublicPayment />} />
+      {/* Public customer screen: pair from the POS, never requires a login. */}
+      <Route path="/customer-display" element={<CustomerDisplay />} />
       <Route path="/" element={<RoleRedirect />} />
 
       {/* Cashier experience */}

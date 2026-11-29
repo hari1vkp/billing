@@ -43,7 +43,7 @@ def invoice_upi_uri(business: Business, invoice: Invoice) -> str:
     )
 
 
-def generate_qr_png(uri: str, box_size: int = 9, border: int = 2) -> bytes:
+def _qr_code(uri: str, box_size: int, border: int) -> qrcode.QRCode:
     qr = qrcode.QRCode(
         version=None,
         error_correction=ERROR_CORRECT_M,
@@ -52,6 +52,16 @@ def generate_qr_png(uri: str, box_size: int = 9, border: int = 2) -> bytes:
     )
     qr.add_data(uri)
     qr.make(fit=True)
+    return qr
+
+
+def generate_qr_matrix(uri: str) -> list[str]:
+    qr = _qr_code(uri, box_size=1, border=0)
+    return ["".join("1" if module else "0" for module in row) for row in qr.get_matrix()]
+
+
+def generate_qr_png(uri: str, box_size: int = 9, border: int = 2) -> bytes:
+    qr = _qr_code(uri, box_size, border)
     img = qr.make_image(fill_color="#252421", back_color="white")
     buf = io.BytesIO()
     img.save(buf, format="PNG")

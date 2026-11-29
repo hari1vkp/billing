@@ -15,6 +15,8 @@ from app.api import (
     products,
     public,
     suppliers,
+    shifts,
+    staff_expenses,
     webhooks,
 )
 from app.core.config import settings
@@ -39,6 +41,8 @@ api_router.include_router(products.router)
 api_router.include_router(invoices.router)
 api_router.include_router(payments.router)
 api_router.include_router(pos.router)
+api_router.include_router(shifts.router)
+api_router.include_router(staff_expenses.router)
 api_router.include_router(analytics.router)
 api_router.include_router(inventory.router)
 api_router.include_router(activity.router)

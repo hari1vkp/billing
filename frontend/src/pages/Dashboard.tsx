@@ -54,34 +54,25 @@ export function Dashboard() {
   useEffect(() => {
     let active = true;
     let pending = false;
-    let loadedThrough = '';
-
-    async function refresh(includeReport = false) {
+    async function refresh() {
       if (pending || document.hidden) return;
       pending = true;
       const period = reportingPeriod(weeks);
-      const fetchReport = includeReport || loadedThrough !== period.to_date;
 
       const jobs = [
         api.get<OverviewMetrics>('/analytics/overview').then(
           (data) => { if (active) setMetrics(data); },
           () => { if (active) setMetrics('error'); },
         ),
+        api.get<AnalyticsResponse>('/analytics', period).then(
+          (data) => { if (active) setReport(data); },
+          () => { if (active) setReport('error'); },
+        ),
+        api.get<Paginated<InvoiceListItem>>('/invoices', { ...period, page_size: 5 }).then(
+          (data) => { if (active) setInvoices(data.items); },
+          () => { if (active) setInvoices('error'); },
+        ),
       ];
-
-      if (fetchReport) {
-        loadedThrough = period.to_date;
-        jobs.push(
-          api.get<AnalyticsResponse>('/analytics', period).then(
-            (data) => { if (active) setReport(data); },
-            () => { if (active) setReport('error'); },
-          ),
-          api.get<Paginated<InvoiceListItem>>('/invoices', { ...period, page_size: 5 }).then(
-            (data) => { if (active) setInvoices(data.items); },
-            () => { if (active) setInvoices('error'); },
-          ),
-        );
-      }
 
       try {
         await Promise.all(jobs);
@@ -90,7 +81,7 @@ export function Dashboard() {
       }
     }
 
-    const refreshOnReturn = () => { void refresh(true); };
+    const refreshOnReturn = () => { void refresh(); };
     void refresh();
     const timer = window.setInterval(() => { void refresh(); }, refreshInterval);
     window.addEventListener('focus', refreshOnReturn);
@@ -153,7 +144,7 @@ export function Dashboard() {
       )}
 
       <dl className="dashboard-kpis" aria-label="Key metrics">
-        <Metric label="Sales" value={analytics ? amount(analytics.summary.total_sales) : '—'}
+        <Metric label="Total sales (invoiced)" value={analytics ? amount(analytics.summary.total_sales) : '—'}
           note={snapshot ? `${amount(snapshot.today_sales)} today` : 'Selected period'} noteTone="info" />
         <Metric label="Today’s profit" value={snapshot ? snapshot.today_profit === null ? 'Unavailable' : amount(snapshot.today_profit) : '—'}
           note={snapshot?.today_profit === null ? 'Product cost unavailable' : 'Current day'} />
@@ -172,6 +163,10 @@ export function Dashboard() {
               <p>{formatDate(period.from_date)} to {formatDate(period.to_date)}</p>
             </div>
           </div>
+          {analytics && <dl className="dashboard-collections">
+            <div><dt>Total collected</dt><dd>{amount(analytics.summary.total_collections)}</dd></div>
+            <div><dt>Pending receivables <small>All dates</small></dt><dd>{amount(analytics.summary.outstanding)}</dd></div>
+          </dl>}
           {report === null ? <div className="dashboard-chart-message" role="status"><Loader label="Loading trends…" /></div>
             : trend.some(({ sales, collections }) => sales || collections)
               ? <SalesBarChart data={trend} currency={currency} height={216} />
@@ -188,8 +183,8 @@ export function Dashboard() {
           </div>
           {analytics ? <ul className="dashboard-status-list">
             {statuses.map(({ status, count }) => <li key={status}>
-              <div><span>{titleCase(status)}</span><strong>{quantity.format(count)}</strong></div>
-              <progress value={count} max={Math.max(totalStatuses, 1)} aria-label={titleCase(status)} />
+              <div><span>{status === 'partially_paid' ? 'Partial' : titleCase(status)}</span><strong>{quantity.format(count)}</strong></div>
+              <progress value={count} max={Math.max(totalStatuses, 1)} aria-label={status === 'partially_paid' ? 'Partial' : titleCase(status)} />
             </li>)}
           </ul> : <p className="dashboard-list-message">{report === 'error' ? 'Invoice statuses are unavailable.' : 'Loading invoice statuses…'}</p>}
         </section>

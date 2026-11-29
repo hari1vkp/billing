@@ -1,0 +1,144 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Inter Tight';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: block;
+      src: url('assets/fonts/inter-tight-latin.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: block;
+      src: url('assets/fonts/inter-latin.woff2') format('woff2');
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #19171c;
+      font-family: 'Inter', sans-serif;
+      color: #ffffff;
+    }
+    #lockup {
+      position: absolute;
+      left: 690px;
+      top: 430px;
+      display: flex;
+      align-items: center;
+      gap: 40px;
+    }
+    #tile {
+      width: 170px;
+      height: 170px;
+      border-radius: 42px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.85);
+      transform-origin: 50% 50%;
+    }
+    #tile img {
+      width: 122px;
+      height: 122px;
+      display: block;
+      border-radius: 28px;
+    }
+    #wordmark {
+      font-family: 'Inter Tight', 'Inter', sans-serif;
+      font-weight: 800;
+      font-size: 86px;
+      line-height: 1;
+      letter-spacing: -0.05em;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    #wordmark span { display: inline-block; }
+    #word-rule {
+      position: absolute;
+      left: 900px;
+      top: 556px;
+      width: 286px;
+      height: 5px;
+      background: #7a40ed;
+      border-radius: 3px;
+      transform-origin: 0 50%;
+    }
+    #tagline {
+      position: absolute;
+      left: 0;
+      top: 678px;
+      width: 1920px;
+      text-align: center;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 32px;
+      letter-spacing: -0.015em;
+      color: rgba(255, 255, 255, 0.74);
+    }
+    #tagline span { display: inline-block; margin: 0 7px; }
+    #cta {
+      position: absolute;
+      left: 0;
+      top: 748px;
+      width: 1920px;
+      text-align: center;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 28px;
+      letter-spacing: -0.005em;
+      color: #cab3f8;
+    }
+  </style>
+
+  <div id="root" data-composition-id="endcard" data-width="1920" data-height="1080" data-composition-variables='[{"id":"tagline","type":"string","label":"End-card tagline","default":"Billing. Customers. Analytics."},{"id":"cta","type":"string","label":"End-card line","default":"Built for the shop floor."}]'>
+    <div id="lockup">
+      <div id="tile">
+        <img src="assets/brand/billflow-icon.png" alt="BillFlow app icon" />
+      </div>
+      <div id="wordmark"><span>B</span><span>i</span><span>l</span><span>l</span><span>F</span><span>l</span><span>o</span><span>w</span></div>
+    </div>
+
+    <div id="word-rule"></div>
+
+    <p id="tagline" data-var-text="tagline">Billing. Customers. Analytics.</p>
+    <p id="cta" data-var-text="cta">Built for the shop floor.</p>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const vars = (window.__hyperframes && window.__hyperframes.getVariables()) || {};
+    const taglineText = vars.tagline || 'Billing. Customers. Analytics.';
+    const ctaText = vars.cta || 'Built for the shop floor.';
+    const tagline = document.getElementById('tagline');
+    tagline.innerHTML = taglineText.split(' ').map(word => `<span>${word}</span>`).join(' ');
+    document.getElementById('cta').textContent = ctaText;
+
+    tl.fromTo('#tile',
+      { y: 140, scale: 0.8, opacity: 0 },
+      { y: 0, scale: 1, opacity: 1, duration: 0.62, ease: 'back.out(1.25)' }, 0.16);
+
+    tl.fromTo('#wordmark span',
+      { opacity: 0.16, filter: 'blur(4px)' },
+      { opacity: 1, filter: 'blur(0px)', duration: 0.18, ease: 'power2.out', stagger: 0.06 }, 0.54);
+
+    tl.fromTo('#word-rule',
+      { scaleX: 0 },
+      { scaleX: 1, duration: 0.42, ease: 'expo.out' }, 0.92);
+
+    tl.fromTo('#tagline span',
+      { opacity: 0, filter: 'blur(4px)' },
+      { opacity: 1, filter: 'blur(0px)', duration: 0.24, ease: 'power2.out', stagger: 0.075 }, 1.34);
+
+    tl.fromTo('#cta',
+      { opacity: 0, filter: 'blur(4px)' },
+      { opacity: 1, filter: 'blur(0px)', duration: 0.3, ease: 'power2.out' }, 2.0);
+
+    window.__timelines['endcard'] = tl;
+  </script>
+</template>

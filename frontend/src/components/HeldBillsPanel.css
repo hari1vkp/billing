@@ -1,0 +1,26 @@
+.modal:has(.held-bills) {
+  border-radius: 40px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-floating);
+}
+.held-bills, .held-bill { display: grid; gap: 12px; }
+.held-bill {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  color: var(--color-foreground);
+  overflow-wrap: anywhere;
+}
+.held-bill__row, .held-bill__meta, .held-bill__choices, .pos-hold-actions {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.held-bill__row { justify-content: space-between; }
+.held-bill__row b { font-variant-numeric: tabular-nums; }
+.held-bill__meta, .held-bill p { font-size: 13px; color: var(--color-muted-foreground); }
+.held-bill__choices p { width: 100%; }
+.held-discard:hover { color: var(--color-destructive); }
+.pos-hold-actions > .btn-primary { flex: 1 1 auto; }
+.pos-hold-note { font-size: 12px; color: var(--color-muted-foreground); margin-bottom: 8px; }
+.pos-hold-note summary { cursor: pointer; }
+.pos-stock-warning { color: var(--color-destructive); }

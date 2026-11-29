@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     # Duration (minutes) after which an unpaid invoice is considered overdue (informational)
     INVOICE_DUE_GRACE_DAYS: int = 0
 
+    # Customer-facing display
+    # Seconds between server heartbeats on /ws/display/{code}.
+    DISPLAY_HEARTBEAT_SECONDS: int = 20
+
     # CORS
     CORS_ORIGINS: List[str] = [
         "http://localhost:5173",

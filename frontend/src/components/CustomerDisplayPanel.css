@@ -1,0 +1,11 @@
+.modal:has(.display-pairing) { border-radius: var(--radius-card); }
+.display-pairing { display: grid; gap: 12px; color: var(--color-muted-foreground); }
+.display-pairing p { margin: 0; font-size: 13px; }
+.display-pairing strong { color: var(--color-foreground); letter-spacing: .08em; }
+.display-pairing__qr { width: min(100%, 200px); background: #fff; justify-self: center; }
+.display-pairing__qr svg { display: block; width: 100%; }
+.display-pairing .display-pairing__error { color: var(--color-destructive); }
+.display-pairing__dot { width: 8px; height: 8px; padding: 0; border-radius: 50%; background: var(--color-primary); }
+@media (max-width: 640px) {
+  .display-pairing__trigger-text { display: none; }
+}

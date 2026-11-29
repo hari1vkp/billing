@@ -4,10 +4,10 @@ import {
   useMemo,
   useRef,
   useState,
-  type ComponentProps,
-  type ComponentType,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
+import { useOutletContext } from 'react-router-dom';
 import {
   Barcode,
   CheckCircle2,
@@ -24,7 +24,12 @@ import {
 import { api, ApiError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { collectsGst, isGstRegistered } from '../gst';
+import { editShelf, readShelf, shelfKey, type HeldBill } from '../heldBills';
+import { useCustomerDisplay, type DisplayPayment, type DisplaySnapshot } from '../lib/customerDisplaySync';
+import { HeldBillsPanel } from '../components/HeldBillsPanel';
 import { CheckoutModal } from '../components/CheckoutModal';
+import { CustomerDisplayPanel } from '../components/CustomerDisplayPanel';
+import { ShiftDrawer } from '../components/ShiftDrawer';
 import {
   Badge,
   Button,
@@ -63,36 +68,8 @@ export function effectiveUnitPrice(product: Product, mode: PricingMode): number 
 const pricingModeLabel = (mode: PricingMode): string =>
   mode === 'wholesale' ? 'Wholesale' : 'Retail';
 
-/*
- * CheckoutModal builds the /pos/qr and /pos/checkout request bodies itself.
- * Inject the active pricing mode into just those two calls so the backend can
- * apply its authoritative, mode-derived unit prices — no second pricing engine
- * and no changes to the shared checkout component.
- */
-type ApiPost = typeof api.post;
-const originalPost = api.post.bind(api) as ApiPost;
-let activePricingMode: PricingMode = 'retail';
-(api as { post: ApiPost }).post = (async (path: string, body?: unknown) => {
-  if (
-    (path === '/pos/qr' || path === '/pos/checkout') &&
-    body !== null &&
-    typeof body === 'object'
-  ) {
-    return originalPost(path, {
-      ...(body as Record<string, unknown>),
-      pricing_mode: activePricingMode,
-    });
-  }
-  return originalPost(path, body);
-}) as ApiPost;
-
-// Forward-compatible with a CheckoutModal that accepts the mode as a prop.
-const CheckoutModalWithMode = CheckoutModal as ComponentType<
-  ComponentProps<typeof CheckoutModal> & { pricingMode?: PricingMode }
->;
-
 /** Reset a React-controlled field that a scanner typed into by mistake. */
-function clearEditableValue(target: HTMLElement | null) {
+function resetEditableValue(target: HTMLElement | null, value = '') {
   if (!target) return;
   if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
     const prototype =
@@ -100,16 +77,27 @@ function clearEditableValue(target: HTMLElement | null) {
         ? HTMLTextAreaElement.prototype
         : HTMLInputElement.prototype;
     const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
-    setter?.call(target, '');
+    setter?.call(target, value);
     target.dispatchEvent(new Event('input', { bubbles: true }));
   }
 }
 
 export function POS() {
-  const { business } = useAuth();
+  const { business, user } = useAuth();
+  const businessId = business?.id ?? user?.business_id;
+  return businessId ? <Register key={businessId + user?.id} businessId={businessId} /> : <Loader label="Loading register…" />;
+}
+
+function Register({ businessId }: { businessId: string }) {
+  const { business, user } = useAuth();
+  const displayControl = useOutletContext<HTMLDivElement | null>();
   const chargeGst = collectsGst(isGstRegistered(business), business?.gst_type);
   const currency = business?.currency ?? 'INR';
   const toast = useToast();
+  const [displayPayment, setDisplayPayment] = useState<DisplayPayment | null>(null);
+  const [displayReceipt, setDisplayReceipt] = useState<{
+    amount_paid: number; invoice_number: string; reset_at: number;
+  } | null>(null);
 
   const [cart, setCart] = useState<CartLine[]>([]);
   const [pricingMode, setPricingMode] = useState<PricingMode>('retail');
@@ -122,10 +110,37 @@ export function POS() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customerQuery, setCustomerQuery] = useState('');
   const [customerOpen, setCustomerOpen] = useState(false);
-  const [customerId, setCustomerId] = useState<string | null>(null);
-  const [customerName, setCustomerName] = useState('Walk-in Customer');
+  const [customer, setCustomer] = useState<Customer | null>(null);
+  const customerId = customer?.id ?? null;
+  const customerName = customer?.name ?? 'Walk-in Customer';
   const [invoiceDiscount, setInvoiceDiscount] = useState('0');
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [shiftOpen, setShiftOpen] = useState(false);
+
+  const key = shelfKey(businessId);
+  const [bills, setBills] = useState<HeldBill[]>([]);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const working = useRef(false);
+  const mounted = useRef(false);
+  const billVersion = useRef(0);
+  const [stockChecks, setStockChecks] = useState<Record<string, number | string>>({});
+  const [priceChanges, setPriceChanges] = useState<Record<string, string>>({});
+  const noteDetails = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    mounted.current = true;
+    const refresh = () => {
+      try { setBills(readShelf(key).bills); }
+      catch { toast.error('Held bills could not be loaded from this browser.'); }
+    };
+    const sync = (event: StorageEvent) => {
+      if (!event.key || event.key === key) refresh();
+    };
+    refresh();
+    window.addEventListener('storage', sync);
+    return () => { mounted.current = false; window.removeEventListener('storage', sync); };
+  }, [key]);
 
   const barcodeRef = useRef<HTMLInputElement>(null);
   const customerRef = useRef<HTMLDivElement>(null);
@@ -142,31 +157,33 @@ export function POS() {
     barcodeRef.current?.focus();
   }, []);
 
-  // Keep the value injected into POS checkout requests in sync with the UI.
-  useEffect(() => {
-    activePricingMode = pricingMode;
-  }, [pricingMode]);
+  function resetBill() {
+    billVersion.current++;
+    setStockChecks({});
+    setPriceChanges({});
+    setNote('');
+    if (noteDetails.current) noteDetails.current.open = false;
+    setCustomerOpen(false);
+    setCart([]);
+    setPricingMode('retail');
+    setInvoiceDiscount('0');
+    setCustomer(null);
+    setCustomerQuery('');
+    setBarcodeValue('');
+    scanQueueRef.current = [];
+    scannerBufferRef.current = '';
+    barcodeRef.current?.focus();
+  }
 
   // The "New Bill" button in the staff top bar resets an in-progress bill.
   useEffect(() => {
-    const resetBill = () => {
-      setCart([]);
-      setPricingMode('retail');
-      setInvoiceDiscount('0');
-      setCustomerId(null);
-      setCustomerName('Walk-in Customer');
-      setCustomerQuery('');
-      setBarcodeValue('');
-      scanQueueRef.current = [];
-      scannerBufferRef.current = '';
-      barcodeRef.current?.focus();
-    };
     window.addEventListener('billflow:new-bill', resetBill);
     return () => window.removeEventListener('billflow:new-bill', resetBill);
   }, []);
 
   useEffect(() => {
     function onGlobalKey(event: KeyboardEvent) {
+      if (document.querySelector('[role="dialog"]') || working.current) return;
       if (event.key === 'F2') {
         event.preventDefault();
         window.requestAnimationFrame(() => barcodeRef.current?.focus());
@@ -177,12 +194,13 @@ export function POS() {
 
       const target = event.target as HTMLElement | null;
       const isBarcode = target === barcodeRef.current;
-      if (isBarcode) {
-        // The input's own handler deals with the Enter suffix.
+      if (isBarcode || target?.closest('.pos-hold-note, input[type=number]')) {
+        // Dedicated text fields keep ordinary typing. The barcode input handles its Enter suffix.
         scannerBufferRef.current = '';
         return;
       }
 
+      const searchField = target instanceof HTMLInputElement && target.closest('.pos-search, .pos-customer__control');
       const now = performance.now();
       const fast = now - scannerLastKeyRef.current < 40;
       scannerLastKeyRef.current = now;
@@ -190,12 +208,14 @@ export function POS() {
       if (event.key === 'Enter') {
         const buffered = scannerBufferRef.current.trim();
         scannerBufferRef.current = '';
-        if (buffered.length >= 5) {
+        if (buffered.length >= 5 && fast) {
           // This was a scanner burst, not ordinary typing: consume the Enter so
           // it cannot submit a form or click a focused button.
           event.preventDefault();
           event.stopPropagation();
-          clearEditableValue(target);
+          const prefix = searchField && target.value.endsWith(buffered)
+            ? target.value.slice(0, -buffered.length) : '';
+          resetEditableValue(target, prefix);
           submitBarcodeRef.current(buffered);
           window.requestAnimationFrame(() => barcodeRef.current?.focus());
         }
@@ -205,11 +225,11 @@ export function POS() {
       if (event.key.length !== 1) return;
       if (fast) {
         scannerBufferRef.current += event.key;
-        if (scannerBufferRef.current.length >= 5) {
+        if (!searchField && scannerBufferRef.current.length >= 5) {
           // Once recognised as a scanner, swallow its characters and remove
           // any prefix that already landed in another field.
           event.preventDefault();
-          clearEditableValue(target);
+          resetEditableValue(target);
         }
       } else {
         scannerBufferRef.current = event.key;
@@ -292,15 +312,18 @@ export function POS() {
     const code = scanQueueRef.current.shift();
     if (!code) return;
 
+    const version = billVersion.current;
     scanningRef.current = true;
     setScanning(true);
     try {
       const product = await api.get<Product>(
         `/products/barcode/${encodeURIComponent(code)}`,
       );
+      if (version !== billVersion.current) return;
       addToCart(product);
       toast.success(`${product.name} added to bill`);
     } catch (error) {
+      if (version !== billVersion.current) return;
       const notFound = error instanceof ApiError && error.status === 404;
       toast.error(
         notFound
@@ -369,8 +392,7 @@ export function POS() {
   }
 
   function selectCustomer(customer: Customer | null) {
-    setCustomerId(customer?.id ?? null);
-    setCustomerName(customer?.name ?? 'Walk-in Customer');
+    setCustomer(customer);
     setCustomerQuery(customer?.name ?? '');
     setCustomerOpen(false);
   }
@@ -410,6 +432,138 @@ export function POS() {
     };
   }, [cart, invoiceDiscount, pricingMode, chargeGst]);
 
+  const displaySnapshot = useMemo<DisplaySnapshot>(() => {
+    const shop = {
+      shop_name: business?.name || 'BillFlow',
+      logo_url: business?.logo_url,
+      currency,
+    };
+    if (displayReceipt) return { state: 'paid', data: { ...shop, ...displayReceipt } };
+    if (checkoutOpen && displayPayment) return { state: 'payment_qr', data: { ...shop, ...displayPayment } };
+    if (!cart.length) return { state: 'idle', data: shop };
+
+    return {
+      state: 'cart',
+      data: {
+        ...shop,
+        items: cart.map(line => ({
+          name: line.product.name,
+          quantity: line.quantity,
+          total: round2(effectiveUnitPrice(line.product, pricingMode) * line.quantity *
+            (1 - line.discount_percent / 100)),
+        })),
+        item_count: totals.units,
+        discount: round2(totals.itemDiscount + totals.invoiceDiscount),
+        gst: round2(totals.tax),
+        total: round2(totals.total),
+      },
+    };
+  }, [business?.name, business?.logo_url, currency, displayReceipt, checkoutOpen, displayPayment, cart, totals, pricingMode]);
+  const customerDisplay = useCustomerDisplay(displaySnapshot, businessId + ':' + user?.id);
+
+  useEffect(() => {
+    if (!displayReceipt) return;
+    const timer = window.setTimeout(() => setDisplayReceipt(null), Math.max(0, displayReceipt.reset_at - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [displayReceipt]);
+
+  function closeHeld() {
+    if (working.current) return;
+    setPanelOpen(false);
+    window.requestAnimationFrame(() => barcodeRef.current?.focus());
+  }
+
+  async function checkStock(bill: HeldBill, version: number) {
+    await Promise.all(bill.items.map(async ({ product, unitPrice }) => {
+      let stock: number | string;
+      try {
+        const current = await api.get<Product>('/products/' + encodeURIComponent(product.id));
+        const currentPrice = effectiveUnitPrice(current, bill.pricingMode);
+        if (version === billVersion.current && (currentPrice !== unitPrice ||
+            (chargeGst && current.gst_rate !== product.gst_rate))) {
+          const tax = chargeGst ? ' + ' + current.gst_rate + '% GST' : '';
+          setPriceChanges(previous => ({ ...previous, [product.id]:
+            'Catalogue pricing changed. Checkout uses ' + money(currentPrice, currency) + tax + ' per unit.' }));
+        }
+        if (!current.is_active) stock = 'This product is archived.';
+        else if (current.track_inventory && !current.is_service) stock = current.stock;
+        else return;
+      } catch {
+        stock = 'Current stock could not be verified.';
+      }
+      if (version === billVersion.current) setStockChecks(previous => ({ ...previous, [product.id]: stock }));
+    }));
+  }
+
+  async function changeHeld(action: 'hold' | 'resume' | 'discard', id?: string, choice?: 'park' | 'discard') {
+    if (working.current || checkoutOpen || scanningRef.current) return;
+    if (action === 'hold' && !cart.length) return;
+    if (action === 'resume' && cart.length && !choice) return;
+    working.current = true;
+    setBusy(true);
+    try {
+      const { bills: updated, result } = await editShelf(key, shelf => {
+        if (!mounted.current) throw new Error('Register closed before the held bill could be changed.');
+        let resumed: HeldBill | undefined;
+        if (id) {
+          const index = shelf.bills.findIndex(entry => entry.id === id);
+          if (index < 0) throw new Error('Another register tab already removed this bill.');
+          [resumed] = shelf.bills.splice(index, 1);
+        }
+        let label = '';
+        if (action === 'hold' || choice === 'park') {
+          label = customer?.name ?? ('Walk-in #' + shelf.nextWalkIn++);
+          shelf.bills.unshift({
+            id: crypto.randomUUID?.() ?? ('HOLD-' + Date.now() + '-' + Math.random().toString(36).slice(2)),
+            createdAt: new Date().toISOString(), label, note: note.trim(), customer, pricingMode,
+            items: cart.map(line => ({ ...line, unitPrice: effectiveUnitPrice(line.product, pricingMode) })),
+            invoiceDiscountPct: Number(invoiceDiscount) || 0, grandTotal: totals.total,
+          });
+        }
+        return { resumed, label };
+      });
+      setBills(updated);
+      if (action === 'discard') return;
+      resetBill();
+      if (action === 'resume' && result.resumed) {
+        const bill = result.resumed;
+        setCart(bill.items);
+        setPricingMode(bill.pricingMode);
+        selectCustomer(bill.customer);
+        setInvoiceDiscount(String(bill.invoiceDiscountPct));
+        setNote(bill.note ?? '');
+        void checkStock(bill, billVersion.current);
+        setPanelOpen(false);
+      }
+      if (result.label) toast.success('Bill parked as ' + result.label);
+      window.requestAnimationFrame(() => barcodeRef.current?.focus());
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not save held bills.');
+    } finally {
+      working.current = false;
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
+          checkoutOpen || working.current || scanningRef.current ||
+          (!panelOpen && document.querySelector('[role="dialog"]'))) return;
+      if (event.key === 'F6') {
+        event.preventDefault();
+        scannerBufferRef.current = '';
+        if (panelOpen) closeHeld();
+        else setPanelOpen(true);
+      } else if (event.key === 'F4' && !panelOpen) {
+        event.preventDefault();
+        void changeHeld('hold');
+      }
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  });
+
   // Opening checkout does not touch the database. The invoice, payment and
   // stock movements are created only when the cashier presses Complete Sale.
   function openCheckout() {
@@ -417,17 +571,14 @@ export function POS() {
     setCheckoutOpen(true);
   }
 
-  function onSaleComplete(_result: PosCheckoutResponse) {
-    setCart([]);
-    // A completed sale starts the next bill back in retail mode.
-    setPricingMode('retail');
-    setInvoiceDiscount('0');
-    setCustomerId(null);
-    setCustomerName('Walk-in Customer');
-    setCustomerQuery('');
-    setBarcodeValue('');
-    scanQueueRef.current = [];
-    scannerBufferRef.current = '';
+  function onSaleComplete(result: PosCheckoutResponse) {
+    const paid = Number(result.invoice.paid_amount);
+    if (paid > 0) setDisplayReceipt({
+      amount_paid: paid,
+      invoice_number: result.invoice.invoice_number,
+      reset_at: Date.now() + 5000,
+    });
+    resetBill();
     toast.success('Sale completed');
     window.setTimeout(() => barcodeRef.current?.focus(), 0);
   }
@@ -436,7 +587,8 @@ export function POS() {
 
   return (
     <div className="pos-page">
-      <div className="pos-grid">
+      {displayControl && createPortal(<CustomerDisplayPanel {...customerDisplay} />, displayControl)}
+      <div className="pos-grid" ref={node => node?.toggleAttribute('inert', panelOpen || busy || checkoutOpen || shiftOpen)}>
         <section className="pos-left" aria-label="Product selection">
           <Card className="barcode-card" padded={false}>
             <div className="barcode-box">
@@ -567,16 +719,23 @@ export function POS() {
 
         <aside className="pos-cart" aria-label="Current bill">
           <div className="pos-cart__head">
+            <div className="pos-cart__utility">
+              <Button variant="secondary" size="sm" onClick={() => setShiftOpen(true)}>Cash register</Button>
+            </div>
             <div>
               <h2>Current bill</h2>
               <p>{totals.units} item{totals.units === 1 ? '' : 's'} in cart</p>
             </div>
+            <Button variant="secondary" size="sm" aria-haspopup="dialog" aria-keyshortcuts="F6"
+              disabled={scanning || busy || checkoutOpen} onClick={() => { scannerBufferRef.current = ''; setPanelOpen(true); }}>
+              Held Bills {bills.length > 0 && <span className="badge-brand">{bills.length}</span>}
+            </Button>
             {cart.length > 0 && (
               <Button
                 variant="ghost"
                 size="sm"
                 icon={<Trash2 size={14} />}
-                onClick={() => setCart([])}
+                onClick={() => { billVersion.current++; setStockChecks({}); setPriceChanges({}); setCart([]); setNote(''); }}
               >
                 Clear
               </Button>
@@ -662,6 +821,9 @@ export function POS() {
               />
             ) : (
               cart.map((line) => {
+                const available = stockChecks[line.product.id];
+                const warning = typeof available === 'string' ? available :
+                  available < line.quantity ? 'Only ' + available + ' in stock for ' + line.quantity + ' requested.' : '';
                 const unitPrice = effectiveUnitPrice(line.product, pricingMode);
                 const base = unitPrice * line.quantity;
                 const discount = base * (line.discount_percent / 100);
@@ -671,6 +833,8 @@ export function POS() {
                     <div className="cart-row__top">
                       <div className="cart-row__name">
                         <strong>{line.product.name}</strong>
+                        {priceChanges[line.product.id] && <span className="pos-stock-warning" role="status">{priceChanges[line.product.id]}</span>}
+                        {warning && <span className="pos-stock-warning" role="status">{warning}</span>}
                         <small>
                           {money(unitPrice, currency)}{chargeGst && ` · ${line.product.gst_rate}% GST`}
                         </small>
@@ -769,8 +933,14 @@ export function POS() {
           </div>
 
           <div className="pos-cart__footer">
+            {cart.length > 0 && <details className="pos-hold-note" ref={noteDetails}>
+              <summary>{note || 'Add a hold note'}</summary>
+              <Input aria-label="Hold note" value={note} maxLength={80} onChange={e => setNote(e.target.value)} />
+            </details>}
+            <div className="pos-hold-actions">
+            <Button variant="secondary" disabled={!cart.length || scanning || busy} aria-keyshortcuts="F4"
+              onClick={() => void changeHeld('hold')}>Hold Bill (F4)</Button>
             <Button
-              full
               size="lg"
               icon={<CheckCircle2 size={19} />}
               disabled={cart.length === 0}
@@ -778,6 +948,7 @@ export function POS() {
             >
               Proceed to Payment · {money(totals.total, currency)}
             </Button>
+            </div>
             <p className="pos-cart__hint">
               {pricingModeLabel(pricingMode)} pricing ·{' '}
               {cart.length === 0
@@ -788,15 +959,27 @@ export function POS() {
         </aside>
       </div>
 
-      <CheckoutModalWithMode
+      <HeldBillsPanel open={panelOpen} bills={bills} currency={currency} hasCart={!!cart.length} busy={busy}
+        onClose={closeHeld} onResume={(id, choice) => void changeHeld('resume', id, choice)}
+        onDiscard={id => void changeHeld('discard', id)} />
+      <ShiftDrawer open={shiftOpen} currency={currency} onClose={() => {
+        setShiftOpen(false); window.requestAnimationFrame(() => barcodeRef.current?.focus());
+      }} />
+      <CheckoutModal
         open={checkoutOpen}
         cart={cart}
         customerId={customerId}
         discountPercent={Number(invoiceDiscount) || 0}
-        pricingMode={pricingMode}
         businessName={business?.name ?? 'BillFlow'}
         currency={currency}
-        onCancel={() => setCheckoutOpen(false)}
+        pricingMode={pricingMode}
+        estimatedTotal={totals.total}
+        onDisplayPayment={setDisplayPayment}
+        onCancel={() => {
+          setCheckoutOpen(false);
+          window.requestAnimationFrame(() => barcodeRef.current?.focus());
+        }}
+        onCustomerAdded={(created) => setCustomers((previous) => [...previous, created])}
         onSaleComplete={onSaleComplete}
       />
     </div>

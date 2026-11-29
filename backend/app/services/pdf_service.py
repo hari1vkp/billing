@@ -91,6 +91,7 @@ def generate_invoice_pdf(
     title = "BILL OF SUPPLY" if is_composition else "TAX INVOICE" if registered else "INVOICE"
     supplier_gstin = invoice.supplier_gstin if registered else None
     customer_gstin = invoice.customer_gstin if registered else None
+    has_balance = invoice.status in ("partially_paid", "unpaid") and invoice.balance_amount > 0
     st = _styles()
     buf = io.BytesIO()
     doc = SimpleDocTemplate(
@@ -173,7 +174,7 @@ def generate_invoice_pdf(
             Paragraph(
                 f"Total: <b>{business.currency} {float(invoice.total_amount):,.2f}</b><br/>"
                 f"Paid: {business.currency} {float(invoice.paid_amount):,.2f}<br/>"
-                f"Balance: <b>{business.currency} {float(invoice.balance_amount):,.2f}</b>",
+                f"Balance due: <b>{business.currency} {invoice.balance_amount:,.2f}</b>",
                 st["body"],
             ),
         ]],
@@ -190,6 +191,18 @@ def generate_invoice_pdf(
         ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
     ]))
     story += [bill_to, Spacer(1, 10)]
+
+    if has_balance:
+        partial = invoice.paid_amount > 0
+        label = "Partially Paid" if partial else "Unpaid / Credit"
+        fill = "#f5ff63" if partial else "#e7000b"
+        ink = "#19171c" if partial else "#ffffff"
+        balance_badge = Paragraph(
+            f'<font backColor="{fill}" color="{ink}"><b> {label} </b></font>'
+            f' &nbsp; <b>Balance Due: {business.currency} {invoice.balance_amount:,.2f}</b>',
+            st["body"],
+        )
+        story += [balance_badge, Spacer(1, 8)]
 
     # ---- Line items -------------------------------------------------------
     data = [[
@@ -282,7 +295,7 @@ def generate_invoice_pdf(
         story += [Paragraph(f"<b>Notes:</b> {invoice.notes}", st["small"]), Spacer(1, 6)]
 
     # ---- UPI payment block ------------------------------------------------
-    if business.upi_id and invoice.balance_amount > 0:
+    if business.upi_id and has_balance:
         uri = invoice_upi_uri(business, invoice)
         qr_png = generate_qr_png(uri)
         qr_img = Image(io.BytesIO(qr_png), width=34 * mm, height=34 * mm)
@@ -313,7 +326,10 @@ def generate_invoice_pdf(
         story += [KeepTogether(pay_table), Spacer(1, 8)]
 
     # ---- Payment history --------------------------------------------------
-    confirmed_payments = [p for p in (payments or []) if p.status == "confirmed"]
+    confirmed_payments = sorted(
+        (p for p in (payments or []) if p.status == "confirmed"),
+        key=lambda p: (p.payment_date or p.created_at.date(), p.created_at, p.id),
+    )
     if confirmed_payments:
         prows = [[Paragraph("<b>Date</b>", st["small"]),
                   Paragraph("<b>Method</b>", st["small"]),
@@ -322,7 +338,7 @@ def generate_invoice_pdf(
         for p in confirmed_payments:
             prows.append([
                 str(p.payment_date or p.created_at.date()),
-                p.method.upper(),
+                {"cash": "Cash", "upi": "UPI QR"}.get(p.method, p.method.replace("_", " ").title()),
                 p.reference or "-",
                 f"{business.currency} {float(p.amount):,.2f}",
             ])
@@ -337,6 +353,10 @@ def generate_invoice_pdf(
             ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
         ]))
         story += [Paragraph("<b>Payment history</b>", st["h"]), pt, Spacer(1, 8)]
+        for payment in confirmed_payments:
+            change = (payment.extra_data or {}).get("change_given", 0)
+            if change and payment.method == "cash":
+                story += [Paragraph(f"Change given: {business.currency} {change:,.2f}", st["body"]), Spacer(1, 5)]
 
     story += [
         HRFlowable(width="100%", thickness=0.6, color=BORDER),

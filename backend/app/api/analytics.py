@@ -1,6 +1,7 @@
 import csv
 import io
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
@@ -56,3 +57,12 @@ def sales_report(
         media_type="text/csv",
         headers={"Content-Disposition": 'attachment; filename="sales-report.csv"'},
     )
+
+
+@router.get("/staff-expenses")
+def staff_expenses(
+    period: Literal["day", "week", "month"] = "month",
+    user: User = Depends(require_owner),
+    db: Session = Depends(get_db),
+):
+    return analytics_service.staff_expense_totals(db, user.business_id, period)

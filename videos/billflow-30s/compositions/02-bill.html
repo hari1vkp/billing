@@ -1,0 +1,199 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Inter Tight';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: block;
+      src: url('assets/fonts/inter-tight-latin.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: block;
+      src: url('assets/fonts/inter-latin.woff2') format('woff2');
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #ecebed;
+      font-family: 'Inter', sans-serif;
+      color: #19171c;
+    }
+    #full {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #ffffff;
+      z-index: 1;
+    }
+    #full-shot {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 3840px;
+      height: 2160px;
+      transform-origin: 0 0;
+    }
+    #panel-frame {
+      position: absolute;
+      left: 360px;
+      top: 0;
+      width: 1200px;
+      height: 1080px;
+      overflow: hidden;
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 46px 100px -46px rgba(25, 23, 28, 0.35);
+      z-index: 2;
+      opacity: 0;
+    }
+    #cart-panel {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1200px;
+      height: 2934px;
+      transform-origin: 0 0;
+    }
+    #total-caption {
+      position: absolute;
+      left: 74px;
+      top: 760px;
+      width: 260px;
+      z-index: 5;
+      opacity: 0;
+    }
+    #total-caption .kicker {
+      display: block;
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: 28px;
+      letter-spacing: 0.035em;
+      color: #7a40ed;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    #total-caption .line {
+      display: block;
+      font-family: 'Inter Tight', 'Inter', sans-serif;
+      font-weight: 800;
+      font-size: 48px;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      color: #19171c;
+    }
+    #total-underline {
+      position: absolute;
+      left: 1258px;
+      top: 500px;
+      width: 286px;
+      height: 5px;
+      border-radius: 3px;
+      background: #7a40ed;
+      transform-origin: 0 50%;
+      z-index: 5;
+    }
+    #gst-note {
+      position: absolute;
+      left: 1598px;
+      top: 166px;
+      z-index: 5;
+      opacity: 0;
+    }
+    #gst-note .label {
+      display: block;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 28px;
+      letter-spacing: -0.01em;
+      color: #56565c;
+    }
+    #gst-note .value {
+      display: block;
+      margin-top: 2px;
+      font-family: 'Inter Tight', 'Inter', sans-serif;
+      font-weight: 800;
+      font-size: 38px;
+      letter-spacing: -0.03em;
+      color: #19171c;
+    }
+    #gst-line {
+      position: absolute;
+      left: 1544px;
+      top: 206px;
+      width: 44px;
+      height: 2px;
+      background: #7a40ed;
+      transform-origin: 0 50%;
+      z-index: 5;
+    }
+  </style>
+
+  <div id="root" data-composition-id="bill" data-width="1920" data-height="1080">
+    <div id="full" data-layout-allow-overflow="true">
+      <img id="full-shot" src="assets/screens/c02-pos-cart.png" alt="BillFlow point of sale with a three-item bill" />
+    </div>
+
+    <div id="panel-frame" data-layout-allow-overflow="true">
+      <img id="cart-panel" src="assets/screens/cart-panel.png" alt="BillFlow current bill with three products, GST and a total of 1,981 rupees 28 paise" />
+    </div>
+
+    <div id="total-caption" data-layout-allow-overlap>
+      <span class="kicker">Bill total</span>
+      <span class="line">One total.</span>
+    </div>
+
+    <div id="total-underline"></div>
+
+    <div id="gst-line"></div>
+    <div id="gst-note" data-layout-allow-overlap>
+      <span class="label">GST included</span>
+      <span class="value">₹134.28</span>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo('#full-shot',
+      { x: 0, y: 0, scale: 0.5 },
+      { scale: 0.506, x: -12, y: -6, duration: 1.15, ease: 'power2.out' }, 0);
+
+    tl.set('#full', { opacity: 0 }, 1.2);
+    tl.set('#panel-frame', { opacity: 1 }, 1.2);
+    tl.fromTo('#cart-panel',
+      { x: 0, y: -525, scale: 1 },
+      { y: -536, duration: 1.1, ease: 'power2.out' }, 1.2);
+
+    tl.set('#cart-panel', { y: -840 }, 2.4);
+    tl.set('#cart-panel', { y: -1140 }, 3.6);
+
+    tl.to('#cart-panel',
+      { y: -1742, duration: 0.64, ease: 'power3.inOut' }, 4.8);
+
+    tl.fromTo('#total-caption',
+      { opacity: 0, filter: 'blur(5px)' },
+      { opacity: 1, filter: 'blur(0px)', duration: 0.34, ease: 'power2.out' }, 5.0);
+
+    tl.fromTo('#total-underline',
+      { scaleX: 0 },
+      { scaleX: 1, duration: 0.38, ease: 'expo.out' }, 5.12);
+
+    tl.fromTo('#gst-line',
+      { scaleX: 0 },
+      { scaleX: 1, duration: 0.24, ease: 'power2.out' }, 5.28);
+    tl.fromTo('#gst-note',
+      { opacity: 0, filter: 'blur(4px)' },
+      { opacity: 1, filter: 'blur(0px)', duration: 0.3, ease: 'power2.out' }, 5.44);
+
+    tl.to('#cart-panel',
+      { scale: 1.01, x: -6, y: -1757, duration: 1.0, ease: 'none' }, 5.5);
+
+    window.__timelines['bill'] = tl;
+  </script>
+</template>

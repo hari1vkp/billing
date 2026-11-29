@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, computed_field, field_validator
 
 from app.core.gst import GstType
 from app.schemas.common import ORMModel
@@ -96,6 +96,16 @@ class InvoiceOut(ORMModel):
     total_amount: float
     paid_amount: float
     balance_amount: float
+    # Canonical payment state, independent of the document `status`.
+    payment_status: str = "unpaid"
+    stock_adjusted: bool = False
+
+    @computed_field
+    @property
+    def balance_due(self) -> float:
+        """API alias of `balance_amount` (the stored column is unchanged)."""
+        return self.balance_amount
+
     notes: str | None = None
     public_token: str
     created_at: datetime
@@ -116,4 +126,11 @@ class InvoiceListItem(ORMModel):
     total_amount: float
     paid_amount: float
     balance_amount: float
+    payment_status: str = "unpaid"
     created_at: datetime
+
+    @computed_field
+    @property
+    def balance_due(self) -> float:
+        """API alias of `balance_amount` (the stored column is unchanged)."""
+        return self.balance_amount

@@ -1,3 +1,5 @@
+from decimal import Decimal
+from typing import Literal
 from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
@@ -57,6 +59,10 @@ class UserCreateRequest(BaseModel):
     phone: str | None = None
     password: str = Field(min_length=8, max_length=128)
     role: str = Field(default="staff", pattern="^(owner|staff)$")
+
+    salary_cycle: Literal["daily", "weekly", "monthly"] | None = None
+    salary_amount: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+    salary_active: bool = True
 
     @field_validator("email")
     @classmethod

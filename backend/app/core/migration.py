@@ -55,7 +55,91 @@ def run_migrations(engine: Engine) -> None:
         if table in table_names
     }
 
+    # Credit / split-payment columns. Read up front for the same SQLite
+    # in-memory pooling reason as the supplier columns above.
+    credit_columns = {
+        table: {column["name"] for column in inspector.get_columns(table)}
+        for table in ("customers", "invoices", "payments")
+        if table in table_names
+    }
+
+    user_columns = {column["name"] for column in inspector.get_columns("users")} if "users" in table_names else set()
+
     with engine.begin() as conn:
+        if user_columns:
+            for column, sql_type in (
+                ("salary_cycle", "VARCHAR(12)"), ("salary_amount", "NUMERIC(14,2)"),
+                ("salary_active", "BOOLEAN NOT NULL DEFAULT TRUE"),
+            ):
+                if column not in user_columns:
+                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {column} {sql_type}"))
+
+        # --- Credit & split-payment schema (purely additive) -------------
+        if "payments" in credit_columns and "recorded_by_user_id" not in credit_columns["payments"]:
+            conn.execute(text(
+                "ALTER TABLE payments ADD COLUMN recorded_by_user_id VARCHAR(36) "
+                "REFERENCES users (id) ON DELETE SET NULL"
+            ))
+            if "confirmed_by" in credit_columns["payments"]:
+                conn.execute(text("UPDATE payments SET recorded_by_user_id = confirmed_by WHERE confirmed_by IS NOT NULL"))
+        if "customers" in credit_columns and "credit_limit" not in credit_columns["customers"]:
+            logger.info("Migration: adding customers.credit_limit")
+            conn.execute(
+                text("ALTER TABLE customers ADD COLUMN credit_limit NUMERIC(14,2)")
+            )
+
+        if "invoices" in credit_columns:
+            inv_columns = credit_columns["invoices"]
+            if "payment_status" not in inv_columns:
+                logger.info("Migration: adding invoices.payment_status")
+                conn.execute(
+                    text(
+                        "ALTER TABLE invoices ADD COLUMN payment_status "
+                        "VARCHAR(16) NOT NULL DEFAULT 'unpaid'"
+                    )
+                )
+            if "stock_adjusted" not in inv_columns:
+                logger.info("Migration: adding invoices.stock_adjusted")
+                conn.execute(
+                    text(
+                        "ALTER TABLE invoices ADD COLUMN stock_adjusted "
+                        "BOOLEAN NOT NULL DEFAULT FALSE"
+                    )
+                )
+            # Backfill only makes sense on tables that already track amounts.
+            if "payment_status" not in inv_columns and {"paid_amount", "total_amount"}.issubset(inv_columns):
+                if {"status", "balance_amount"}.issubset(inv_columns):
+                    conn.execute(text(
+                        "UPDATE invoices SET paid_amount = total_amount, balance_amount = 0 "
+                        "WHERE status = 'paid' AND (paid_amount <> total_amount OR balance_amount <> 0)"
+                    ))
+                legacy_paid = "status = 'paid' OR " if "status" in inv_columns else ""
+                conn.execute(text(
+                    "UPDATE invoices SET payment_status = CASE "
+                    f"WHEN {legacy_paid}(paid_amount > 0 AND paid_amount >= total_amount) THEN 'paid' "
+                    "WHEN paid_amount > 0 THEN 'partial' "
+                    "ELSE 'unpaid' END"
+                ))
+            if (
+                "stock_adjusted" not in inv_columns
+                and "payments" in credit_columns
+                and "stock_adjusted" in credit_columns["payments"]
+            ):
+                # A legacy invoice that already deducted stock through any of
+                # its payments must not be deducted a second time.
+                conn.execute(text(
+                    "UPDATE invoices SET stock_adjusted = TRUE "
+                    "WHERE EXISTS (SELECT 1 FROM payments "
+                    "WHERE payments.invoice_id = invoices.id "
+                    "AND payments.stock_adjusted = TRUE)"
+                ))
+            conn.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_invoices_payment_status "
+                    "ON invoices (payment_status)"
+                )
+            )
+
         if "businesses" in gst_columns:
             business_columns = gst_columns["businesses"]
             if "gst_registered" not in business_columns:

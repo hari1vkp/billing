@@ -18,6 +18,7 @@ import {
   StatusBreakdownChart,
   TopProductsChart,
 } from '../components/Charts';
+import { PayrollAnalytics } from '../components/PayrollAnalytics';
 import {
   Badge,
   Button,
@@ -131,20 +132,21 @@ export function Analytics() {
       ) : (
         <>
           <div className="stat-grid stat-grid--4">
-            <StatCard label="Total sales" value={money(data.summary.total_sales, currency)}
+            <StatCard label="Total sales (invoiced)" value={money(data.summary.total_sales, currency)}
               icon={<TrendingUp size={19} />} tone="info"
               hint={`${data.summary.total_invoices} invoices`} />
-            <StatCard label="Total collections" value={money(data.summary.total_collections, currency)}
+            <StatCard label="Total collected" value={money(data.summary.total_collections, currency)}
               icon={<Wallet size={19} />} tone="success"
-              hint={`${data.summary.total_transactions} transactions`} />
+              hint={`${data.summary.total_transactions} confirmed payments`} />
             <StatCard label="Average invoice" value={money(data.summary.average_invoice_value, currency)}
               icon={<ReceiptText size={19} />} tone="info"
               trend={data.summary.growth_percent} />
-            <StatCard label="Outstanding" value={money(data.summary.outstanding, currency)}
+            <StatCard label="Pending receivables" value={money(data.summary.outstanding, currency)}
               icon={<ArrowDownToLine size={19} />} tone="warning"
-              hint={`${data.pending_invoices} unpaid invoices`} />
+              hint={`${data.pending_invoices} open invoices across all dates`} />
           </div>
 
+          <PayrollAnalytics currency={currency} />
           <div className="grid-12">
             <div className="col-8">
               <Card>

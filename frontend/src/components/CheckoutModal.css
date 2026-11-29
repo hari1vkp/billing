@@ -1,0 +1,126 @@
+.co-root { display: grid; gap: 16px; color: var(--color-foreground); }
+.co-root :is(input, strong, dd) { font-variant-numeric: tabular-nums; }
+.co-head, .co-actions, .co-credit__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.co-head__label, .co-summary dt, .co-muted {
+  display: block;
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+}
+.co-head__invoice { font-size: 15px; }
+.co-head__total { text-align: right; }
+.co-head__total strong { font: 750 28px/1.2 var(--font-display); }
+.co-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--color-surface-secondary);
+  border-radius: var(--radius-pill);
+}
+.co-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  color: var(--color-foreground);
+  background: transparent;
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.co-tab.is-active {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+.co-tab:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.co-split-fields, .co-quick-add, .co-tender, .co-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.co-tender { align-items: center; }
+.co-amount-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 24px;
+}
+.co-fill-remaining, .co-khata-switch {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  cursor: pointer;
+}
+.co-fill-remaining { min-height: 24px; padding: 2px 8px; font-size: 11px; }
+.co-khata-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.co-fill-remaining:hover:not(:disabled), .co-khata-switch:hover:not(:disabled) { background: var(--color-surface-secondary); }
+.co-fill-remaining:focus-visible, .co-khata-switch:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.co-khata-switch__track {
+  flex: 0 0 30px;
+  height: 18px;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-strong);
+}
+.co-khata-switch__track::before {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--qr-paper);
+}
+.co-khata-switch[aria-checked='true'] .co-khata-switch__track { background: var(--color-primary); }
+.co-khata-switch[aria-checked='true'] .co-khata-switch__track::before { transform: translateX(12px); }
+.co-tender > span { color: var(--color-muted-foreground); font-size: 13px; }
+.co-tender strong { display: block; color: var(--color-foreground); }
+.co-quick-add > .btn { justify-self: start; }
+.co-qr, .co-credit, .co-summary {
+  padding: 12px 16px;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: 24px;
+}
+.co-qr, .co-credit { display: grid; gap: 10px; }
+.co-qr { justify-items: center; text-align: center; }
+.co-qr .field { width: min(100%, 240px); text-align: left; }
+.co-qr img { width: 154px; height: 154px; padding: 6px; background: var(--qr-paper); border-radius: 12px; }
+.co-qr p { font-size: 13px; }
+.co-summary { margin: 0; }
+.co-summary dd { margin: 4px 0 0; font-size: 19px; font-weight: 700; }
+.co-due, .co-error { color: var(--danger-text); }
+.co-error, .co-warning { font-size: 13px; }
+.co-warning { padding: 8px 10px; border-radius: 12px; color: var(--color-volt-ink); background: var(--color-volt); }
+.co-check { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.co-check input { accent-color: var(--color-primary); }
+.co-credit__head h3 { margin: 0; font-size: 15px; }
+.co-actions { justify-content: flex-end; flex-wrap: wrap; }
+.co-prepare-error { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+@media (max-width: 480px) {
+  .co-tab { font-size: 12px; }
+  .co-tab svg { display: none; }
+  .co-credit .co-split-fields, .co-quick-add { grid-template-columns: 1fr; }
+}

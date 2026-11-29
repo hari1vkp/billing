@@ -1,0 +1,216 @@
+/* Shared credit / Khata ledger styles — scoped to the credit workflow. */
+
+/* Explicit tabular figures keep money columns aligned even where the global
+   font-variant-numeric rule is overridden by a component. */
+.num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+
+/* Segmented control reused by the customer balance filter and payment modes. */
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+}
+.segmented__btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 8px 14px;
+  border-radius: var(--radius-button);
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.segmented__btn:hover { color: var(--text); }
+.segmented__btn.is-active {
+  background: var(--primary);
+  color: var(--color-primary-foreground);
+  box-shadow: var(--shadow-sm);
+}
+.segmented__btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* Outstanding / credit-limit cell in the customers table. */
+.credit-cell { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; }
+.credit-cell__limit { font-size: 11px; color: var(--muted); }
+.credit-meter {
+  width: 76px;
+  height: 3px;
+  margin-top: 4px;
+  border-radius: 99px;
+  background: var(--border);
+  overflow: hidden;
+}
+.credit-meter__fill { height: 100%; border-radius: inherit; background: var(--primary); }
+.credit-meter__fill.is-high { background: var(--danger); }
+
+/* Khata ledger inside the customer drawer. */
+.khata__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.khata__toolbar-copy h4 { font-size: 15px; }
+.khata__toolbar-copy p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.khata__toolbar .btn-brand { background: var(--color-primary); color: var(--color-primary-foreground); }
+.khata__toolbar .btn-brand:hover:not(:disabled) { background: var(--color-primary-hover); }
+.khata__summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.khata__summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 14px;
+  background: var(--surface);
+}
+.khata__summary-item > span {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.khata__summary-item > strong { font-size: 16px; line-height: 1.2; }
+.khata__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 16px 0 8px;
+}
+.khata__section-head h5 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.khata__empty {
+  padding: 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.khata-invoices { display: flex; flex-direction: column; gap: 8px; }
+.khata-invoice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.khata-invoice__main { min-width: 0; }
+.khata-invoice__title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.khata-invoice__title strong { font-size: 12.5px; }
+.khata-invoice__meta { margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+.khata-invoice__amount { text-align: right; flex-shrink: 0; }
+.khata-invoice__amount strong { display: block; font-size: 14px; line-height: 1.2; }
+.khata-invoice__amount small { font-size: 11px; color: var(--muted); }
+
+.khata-table-wrap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: auto;
+  max-height: 360px;
+}
+.khata-table { width: 100%; }
+.khata-table th,
+.khata-table td { white-space: nowrap; }
+.khata-table .khata-table__particulars { white-space: normal; min-width: 190px; }
+.khata-table__kind {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.khata-table__kind--invoice { background: var(--primary-soft); color: var(--primary); }
+.khata-table__kind--payment { background: var(--color-volt); color: var(--color-volt-ink); }
+.khata-table__balance { font-weight: 600; }
+
+/* Invoice list row actions (Collect due + view). */
+.invoice-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* Record-payment modal internals. */
+.record-payment__methods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.record-payment__method {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.record-payment__method:hover { color: var(--text); }
+.record-payment__method.is-active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.record-payment__note {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--subtle);
+  color: var(--muted);
+  font-size: 12px;
+}
+.record-payment__invoice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+}
+
+@media (max-width: 560px) {
+  .khata__summary { grid-template-columns: 1fr; }
+  .khata-invoice { align-items: flex-start; }
+}

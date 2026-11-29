@@ -16,11 +16,15 @@ import {
   ReceiptText,
   Search,
   Trash2,
+  Wallet,
   XCircle,
 } from 'lucide-react';
 import { api, downloadFile } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { collectsGst, invoiceLabel, isGstRegistered } from '../gst';
+import { RecordPaymentModal } from '../components/RecordPaymentModal';
+import { dueAmount, paymentStatusLabel, paymentStatusOf, paymentStatusTone } from '../components/credit';
+import '../components/Credit.css';
 import {
   Badge,
   Button,
@@ -566,7 +570,7 @@ function InvoiceDetail({
   const registered = invoice.gst_registered ?? Boolean(Number(invoice.tax_amount));
   const chargeGst = collectsGst(registered, invoice.gst_type);
   const shareUrl = `${window.location.origin}/pay/${invoice.public_token}`;
-  const editable = invoice.status === 'draft' || invoice.status === 'unpaid';
+  const editable = !invoice.stock_adjusted && (invoice.status === 'draft' || invoice.status === 'unpaid');
 
   return (
     <>
@@ -605,6 +609,9 @@ function InvoiceDetail({
           <div>
             <div className="pricing-mode-badges">
               <StatusBadge status={invoice.status} />
+              <Badge tone={paymentStatusTone(paymentStatusOf(invoice))} dot>
+                {paymentStatusLabel(paymentStatusOf(invoice))}
+              </Badge>
               <Badge tone={invoice.pricing_mode === 'wholesale' ? 'info' : 'neutral'}>
                 {invoice.pricing_mode === 'wholesale' ? 'Wholesale' : 'Retail'}
               </Badge>
@@ -817,6 +824,7 @@ export function Billing() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Invoice | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [collectInvoice, setCollectInvoice] = useState<InvoiceListItem | null>(null);
 
   useEffect(() => {
     if (!firstInvoice) setQueryInput(initialQuery);
@@ -948,44 +956,63 @@ export function Billing() {
                     <th>Due date</th>
                     <th className="text-right">Amount</th>
                     <th className="text-right">Balance</th>
+                    <th>Payment</th>
                     <th>Status</th>
                     <th aria-label="Actions" />
                   </tr>
                 </thead>
                 <tbody>
-                  {invoices.map((invoice) => (
-                    <tr key={invoice.id} className="clickable-row" onClick={() => setDetailId(invoice.id)}>
-                      <td>
-                        <div className="cell-with-icon">
-                          <span className="cell-icon"><FileText size={16} /></span>
-                          <strong className="mono">{invoice.invoice_number}</strong>
-                        </div>
-                        <div className="invoice-mode">
-                          <Badge tone={invoice.pricing_mode === 'wholesale' ? 'info' : 'neutral'}>
-                            {invoice.pricing_mode === 'wholesale' ? 'Wholesale' : 'Retail'}
+                  {invoices.map((invoice) => {
+                    const payStatus = paymentStatusOf(invoice);
+                    const due = dueAmount(invoice);
+                    const collectable = due > 0 && invoice.status !== 'draft' && invoice.status !== 'cancelled';
+                    return (
+                      <tr key={invoice.id} className="clickable-row" onClick={() => setDetailId(invoice.id)}>
+                        <td>
+                          <div className="cell-with-icon">
+                            <span className="cell-icon"><FileText size={16} /></span>
+                            <strong className="mono">{invoice.invoice_number}</strong>
+                          </div>
+                          <div className="invoice-mode">
+                            <Badge tone={invoice.pricing_mode === 'wholesale' ? 'info' : 'neutral'}>
+                              {invoice.pricing_mode === 'wholesale' ? 'Wholesale' : 'Retail'}
+                            </Badge>
+                          </div>
+                        </td>
+                        <td>{invoice.customer_name ?? '—'}</td>
+                        <td>{formatDate(invoice.issue_date)}</td>
+                        <td>{formatDate(invoice.due_date)}</td>
+                        <td className="text-right strong num">{money(invoice.total_amount, currency)}</td>
+                        <td className={`text-right num ${due > 0 ? 'text-warning' : 'text-success'}`}>
+                          {money(due, currency)}
+                        </td>
+                        <td>
+                          <Badge tone={paymentStatusTone(payStatus)} dot>
+                            {paymentStatusLabel(payStatus)}
                           </Badge>
-                        </div>
-                      </td>
-                      <td>{invoice.customer_name ?? '—'}</td>
-                      <td>{formatDate(invoice.issue_date)}</td>
-                      <td>{formatDate(invoice.due_date)}</td>
-                      <td className="text-right strong">{money(invoice.total_amount, currency)}</td>
-                      <td className={`text-right ${invoice.balance_amount > 0 ? 'text-warning' : 'text-success'}`}>
-                        {money(invoice.balance_amount, currency)}
-                      </td>
-                      <td><StatusBadge status={invoice.status} /></td>
-                      <td>
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          aria-label="View invoice"
-                          onClick={(event) => { event.stopPropagation(); setDetailId(invoice.id); }}
-                        >
-                          <ReceiptText size={16} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td><StatusBadge status={invoice.status} /></td>
+                        <td>
+                          <div className="invoice-row-actions">
+                            {collectable && (
+                              <Button size="sm" variant="subtle" icon={<Wallet size={14} />}
+                                onClick={(event) => { event.stopPropagation(); setCollectInvoice(invoice); }}>
+                                Collect due
+                              </Button>
+                            )}
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              aria-label="View invoice"
+                              onClick={(event) => { event.stopPropagation(); setDetailId(invoice.id); }}
+                            >
+                              <ReceiptText size={16} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -1034,6 +1061,18 @@ export function Billing() {
           showEmailLink={firstInvoice}
         />
       )}
+
+      <RecordPaymentModal
+        open={Boolean(collectInvoice)}
+        onClose={() => setCollectInvoice(null)}
+        customerId={collectInvoice?.customer_id ?? ''}
+        currency={currency}
+        openInvoices={collectInvoice ? [collectInvoice] : []}
+        fixedInvoiceId={collectInvoice?.id}
+        initialAmount={collectInvoice ? dueAmount(collectInvoice) : undefined}
+        title="Collect due"
+        onRecorded={() => void load()}
+      />
     </>
   );
 }

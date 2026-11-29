@@ -1,8 +1,11 @@
 from datetime import date, datetime
+from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.schemas.common import ORMModel
+from app.schemas.invoice import InvoiceListItem
 
 
 class CustomerBase(BaseModel):
@@ -15,6 +18,7 @@ class CustomerBase(BaseModel):
     pincode: str | None = None
     gstin: str | None = Field(default=None, max_length=20)
     notes: str | None = None
+    credit_limit: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
 
     @field_validator("name")
     @classmethod
@@ -41,6 +45,7 @@ class CustomerUpdate(BaseModel):
     pincode: str | None = None
     gstin: str | None = None
     notes: str | None = None
+    credit_limit: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
     is_active: bool | None = None
 
 
@@ -56,9 +61,34 @@ class CustomerOut(ORMModel):
     pincode: str | None = None
     gstin: str | None = None
     notes: str | None = None
+    credit_limit: float | None = None
+    # Derived from open invoices; never stored on the customer row.
+    outstanding_balance: float = 0
     is_active: bool
     created_at: datetime
     updated_at: datetime
+
+
+class CustomerLedgerEntry(ORMModel):
+    id: str
+    date: date
+    kind: Literal["invoice", "payment"]
+    description: str
+    invoice_id: str
+    invoice_number: str
+    amount: float
+    method: str | None = None
+    reference: str | None = None
+    # Outstanding after this entry; invoices increase it, payments reduce it.
+    running_balance: float
+
+
+class CustomerLedger(BaseModel):
+    entries: list[CustomerLedgerEntry] = []
+    open_invoices: list[InvoiceListItem] = []
+    total_billed: float = 0
+    total_paid: float = 0
+    outstanding_balance: float = 0
 
 
 class CustomerStats(BaseModel):

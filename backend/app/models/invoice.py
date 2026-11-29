@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
@@ -11,7 +12,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
 
 from app.models.base import BaseModel
 
@@ -62,10 +63,22 @@ class Invoice(BaseModel):
     total_amount: Mapped[float] = mapped_column(
         Numeric(14, 2), default=0, nullable=False
     )
-    paid_amount: Mapped[float] = mapped_column(Numeric(14, 2), default=0, nullable=False)
-    balance_amount: Mapped[float] = mapped_column(
+    paid_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0, nullable=False)
+    balance_amount: Mapped[Decimal] = mapped_column(
         Numeric(14, 2), default=0, nullable=False
     )
+    balance_due: Mapped[Decimal] = synonym("balance_amount")
+    # Canonical payment state, deliberately separate from the document
+    # lifecycle in `status`. One of: unpaid | partial | paid. Kept in sync by
+    # invoice_service.recompute_status; API also exposes `balance_due` as an
+    # alias of `balance_amount`.
+    payment_status: Mapped[str] = mapped_column(
+        String(16), default="unpaid", nullable=False, index=True
+    )
+    # Stock is deducted once per invoice (not once per split payment), and
+    # also for zero-payment credit sales. Guarded by a row lock in the checkout
+    # / payment flows.
+    stock_adjusted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     # "retail" (default) or "wholesale". Persisted so draft edits and completed
     # bills keep the pricing mode they were created with.

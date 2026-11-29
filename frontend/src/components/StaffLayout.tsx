@@ -20,6 +20,7 @@ export function StaffLayout() {
   const { user, business, logout } = useAuth();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [displayControl, setDisplayControl] = useState<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const isOwner = user?.role === 'owner';
 
@@ -77,6 +78,7 @@ export function StaffLayout() {
         </nav>
 
         <div className="pos-topbar__account">
+          {location.pathname === '/pos' && <div ref={setDisplayControl} />}
           <ThemeToggle />
           <div className="user-menu" ref={menuRef}>
             <button
@@ -114,7 +116,7 @@ export function StaffLayout() {
       </header>
 
       <main className="pos-main">
-        <Outlet />
+        <Outlet context={displayControl} />
       </main>
     </div>
   );

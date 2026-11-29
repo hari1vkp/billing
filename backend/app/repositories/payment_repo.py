@@ -1,6 +1,6 @@
 from datetime import date
 
-from sqlalchemy import Date, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.customer import Customer
@@ -50,9 +50,9 @@ class PaymentRepository(BaseRepository[Payment]):
                 ).ilike(like)
             )
         if date_from:
-            stmt = stmt.where(func.coalesce(Payment.payment_date, func.cast(Payment.created_at, Date)) >= date_from)
+            stmt = stmt.where(func.coalesce(Payment.payment_date, func.date(Payment.created_at)) >= date_from)
         if date_to:
-            stmt = stmt.where(func.coalesce(Payment.payment_date, func.cast(Payment.created_at, Date)) <= date_to)
+            stmt = stmt.where(func.coalesce(Payment.payment_date, func.date(Payment.created_at)) <= date_to)
         total = self.db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
         rows = list(
             self.db.execute(
@@ -93,7 +93,7 @@ class PaymentRepository(BaseRepository[Payment]):
             .order_by(func.sum(Payment.amount).desc())
         )
         if date_from:
-            stmt = stmt.where(func.coalesce(Payment.payment_date, func.cast(Payment.created_at, Date)) >= date_from)
+            stmt = stmt.where(func.coalesce(Payment.payment_date, func.date(Payment.created_at)) >= date_from)
         if date_to:
-            stmt = stmt.where(func.coalesce(Payment.payment_date, func.cast(Payment.created_at, Date)) <= date_to)
+            stmt = stmt.where(func.coalesce(Payment.payment_date, func.date(Payment.created_at)) <= date_to)
         return self.db.execute(stmt).all()

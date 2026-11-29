@@ -1,0 +1,154 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Inter Tight';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: block;
+      src: url('assets/fonts/inter-tight-latin.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: block;
+      src: url('assets/fonts/inter-latin.woff2') format('woff2');
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #ecebed;
+      font-family: 'Inter', sans-serif;
+      color: #19171c;
+    }
+    .window {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #ffffff;
+      z-index: 1;
+    }
+    #paid-shot {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 3840px;
+      height: 2160px;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+    #panel {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 420px;
+      height: 1080px;
+      background: #ecebed;
+      border-right: 1px solid #d9d7dc;
+      z-index: 6;
+      box-shadow: 24px 0 64px -52px rgba(25, 23, 28, 0.24);
+    }
+    .paid-word {
+      position: absolute;
+      left: 50px;
+      top: 296px;
+      font-family: 'Inter Tight', 'Inter', sans-serif;
+      font-weight: 900;
+      font-size: 152px;
+      line-height: 0.9;
+      letter-spacing: -0.05em;
+      color: #19171c;
+    }
+    #paid-rule {
+      position: absolute;
+      left: 54px;
+      top: 462px;
+      width: 196px;
+      height: 9px;
+      background: #f5ff63;
+      border-radius: 5px;
+      transform-origin: 0 50%;
+    }
+    .receipt-line {
+      position: absolute;
+      left: 54px;
+      top: 512px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 28px;
+      letter-spacing: -0.015em;
+      color: #56565c;
+    }
+    .amount-line {
+      position: absolute;
+      left: 54px;
+      top: 790px;
+      width: 320px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 28px;
+      line-height: 1.4;
+      color: #56565c;
+    }
+    .amount-line strong {
+      display: block;
+      margin-top: 6px;
+      font-family: 'Inter Tight', 'Inter', sans-serif;
+      font-weight: 800;
+      font-size: 40px;
+      letter-spacing: -0.035em;
+      color: #19171c;
+    }
+  </style>
+
+  <div id="root" data-composition-id="paid" data-width="1920" data-height="1080">
+    <div class="window" data-layout-allow-overflow="true">
+      <img id="paid-shot" src="assets/screens/c04-invoice.png" alt="BillFlow completed invoice for 1,981 rupees 28 paise, paid by 1,000 cash and 981 rupees 28 paise UPI" />
+    </div>
+
+    <div id="panel">
+      <div class="paid-word">Paid.</div>
+      <div id="paid-rule"></div>
+      <p class="receipt-line" id="receipt-line">Receipt ready.</p>
+      <p class="amount-line" id="amount-line">Amount received<strong>₹1,981.28</strong></p>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo('#paid-shot',
+      { x: 40, y: -150, scale: 0.618 },
+      { x: -52, y: -146, scale: 0.625, duration: 0.55, ease: 'power2.out' }, 0);
+
+    tl.fromTo('.paid-word',
+      { opacity: 0, filter: 'blur(10px)' },
+      { opacity: 1, filter: 'blur(0px)', duration: 0.22, ease: 'power4.out' }, 0.18);
+
+    tl.fromTo('#paid-rule',
+      { scaleX: 0 },
+      { scaleX: 1, duration: 0.34, ease: 'expo.out' }, 0.42);
+
+    tl.fromTo('#receipt-line',
+      { opacity: 0, filter: 'blur(4px)' },
+      { opacity: 1, filter: 'blur(0px)', duration: 0.24, ease: 'power2.out' }, 0.6);
+
+    tl.fromTo('#amount-line',
+      { opacity: 0, filter: 'blur(4px)' },
+      { opacity: 1, filter: 'blur(0px)', duration: 0.26, ease: 'power2.out' }, 0.86);
+
+    tl.to('#paid-shot',
+      { x: -189, y: -390, scale: 0.95, duration: 0.6, ease: 'power3.inOut' }, 1.6);
+
+    tl.to('#paid-shot',
+      { x: -1070, y: -420, scale: 1, duration: 0.62, ease: 'power3.inOut' }, 2.36);
+
+    tl.to('#paid-shot',
+      { x: -1084, y: -424, scale: 1.01, duration: 0.6, ease: 'none' }, 3.0);
+
+    window.__timelines['paid'] = tl;
+  </script>
+</template>

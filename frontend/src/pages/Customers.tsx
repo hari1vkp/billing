@@ -17,6 +17,8 @@ import {
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { isGstRegistered } from '../gst';
+import { KhataLedger } from '../components/KhataLedger';
+import '../components/Credit.css';
 import {
   Badge,
   Button,
@@ -48,6 +50,8 @@ import type {
 } from '../types';
 
 const PAGE_SIZE = 12;
+type BalanceFilter = 'all' | 'due';
+
 const EMPTY_STATS: CustomerStats = {
   total_purchases: 0,
   invoice_count: 0,
@@ -107,16 +111,17 @@ function CustomerForm({
             pincode: initial.pincode ?? '',
             gstin: initial.gstin ?? '',
             notes: initial.notes ?? '',
+            credit_limit: initial.credit_limit ?? undefined,
             is_active: initial.is_active,
           }
         : {
             name: '', phone: '', email: '', address: '', city: '',
-            state: '', pincode: '', gstin: '', notes: '', is_active: true,
+            state: '', pincode: '', gstin: '', notes: '', credit_limit: undefined, is_active: true,
           },
     );
   }, [open, initial]);
 
-  function set(field: keyof CustomerInput, value: string | boolean) {
+  function set(field: keyof CustomerInput, value: string | boolean | number | undefined) {
     setForm((prev) => ({ ...prev, [field]: value }));
   }
 
@@ -133,6 +138,7 @@ function CustomerForm({
       email: form.email?.trim() || undefined,
       phone: form.phone?.trim() || undefined,
       gstin: showGst ? form.gstin?.trim() || undefined : undefined,
+      credit_limit: form.credit_limit == null ? null : Number(form.credit_limit),
     };
     setSaving(true);
     try {
@@ -189,6 +195,11 @@ function CustomerForm({
             </Field>
           )}
         </div>
+        <Field label="Credit limit" hint="Optional. Leave blank for no limit.">
+          <Input type="number" min="0" step="0.01" className="num"
+            value={form.credit_limit ?? ''} placeholder="No credit limit"
+            onChange={(e) => set('credit_limit', e.target.value === '' ? undefined : Number(e.target.value))} />
+        </Field>
         <Field label="Address">
           <Textarea rows={2} value={form.address ?? ''} placeholder="Street, area, landmark…"
             onChange={(e) => set('address', e.target.value)} />
@@ -342,6 +353,9 @@ function CustomerDetailDrawer({
           </p>
         </div>
 
+        <KhataLedger customerId={detail.id} currency={currency}
+          onChanged={() => { void load(); onChanged(); }} />
+
         <div className="detail-section">
           <h4>Interactions ({detail.interactions.length})</h4>
           <form className="interaction-form" onSubmit={addInteraction}>
@@ -401,6 +415,7 @@ export function Customers() {
   const [queryInput, setQueryInput] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
+  const [balanceFilter, setBalanceFilter] = useState<BalanceFilter>('all');
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [statsMap, setStatsMap] = useState<Record<string, CustomerStats>>({});
   const [meta, setMeta] = useState({ total: 0, pages: 1, page_size: PAGE_SIZE });
@@ -422,6 +437,7 @@ export function Customers() {
     try {
       const result = await api.get<Paginated<Customer>>('/customers', {
         query: query || undefined,
+        has_due_balance: balanceFilter === 'due' ? true : undefined,
         page,
         page_size: PAGE_SIZE,
       });
@@ -441,14 +457,17 @@ export function Customers() {
     } finally {
       setLoading(false);
     }
-  }, [query, page]);
+  }, [query, page, balanceFilter]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   const frequentCount = Object.values(statsMap).filter((s) => s.invoice_count >= 3).length;
-  const outstandingTotal = Object.values(statsMap).reduce((sum, s) => sum + s.outstanding_balance, 0);
+  const outstandingTotal = customers.reduce(
+    (sum, customer) => sum + (customer.outstanding_balance ?? statsMap[customer.id]?.outstanding_balance ?? 0),
+    0,
+  );
 
   return (
     <>
@@ -485,6 +504,20 @@ export function Customers() {
             placeholder={isGstRegistered(business) ? 'Search by name, phone, email or GSTIN…' : 'Search by name, phone or email…'}
             aria-label="Search customers" />
         </div>
+        <div className="segmented" role="group" aria-label="Filter by balance">
+          <button type="button"
+            className={`segmented__btn ${balanceFilter === 'all' ? 'is-active' : ''}`}
+            aria-pressed={balanceFilter === 'all'}
+            onClick={() => { setBalanceFilter('all'); setPage(1); }}>
+            All
+          </button>
+          <button type="button"
+            className={`segmented__btn ${balanceFilter === 'due' ? 'is-active' : ''}`}
+            aria-pressed={balanceFilter === 'due'}
+            onClick={() => { setBalanceFilter('due'); setPage(1); }}>
+            Has due balance
+          </button>
+        </div>
         <span className="muted small">{meta.total} customer{meta.total === 1 ? '' : 's'}</span>
       </Card>
 
@@ -500,7 +533,7 @@ export function Customers() {
                     <th>Customer</th>
                     <th>Contact</th>
                     <th className="text-right">Purchases</th>
-                    <th className="text-right">Outstanding</th>
+                    <th className="text-right">Outstanding credit</th>
                     <th className="text-right">Invoices</th>
                     <th>Last transaction</th>
                     <th>Segment</th>
@@ -511,6 +544,11 @@ export function Customers() {
                   {customers.map((customer) => {
                     const stats = statsMap[customer.id] ?? EMPTY_STATS;
                     const segment = customerLabel(stats);
+                    const outstanding = customer.outstanding_balance ?? stats.outstanding_balance;
+                    const creditLimit = customer.credit_limit ?? null;
+                    const creditUsed = creditLimit && creditLimit > 0
+                      ? Math.min(100, (outstanding / creditLimit) * 100)
+                      : 0;
                     return (
                       <tr key={customer.id} className="clickable-row" onClick={() => setDetailId(customer.id)}>
                         <td>
@@ -527,8 +565,19 @@ export function Customers() {
                           <small className="cell-sub">{customer.email || '—'}</small>
                         </td>
                         <td className="text-right strong">{money(stats.total_purchases, currency)}</td>
-                        <td className={`text-right ${stats.outstanding_balance > 0 ? 'text-warning' : 'text-success'}`}>
-                          {money(stats.outstanding_balance, currency)}
+                        <td className={`text-right ${outstanding > 0 ? 'text-warning' : 'text-success'}`}>
+                          <div className="credit-cell">
+                            <strong className="num">{money(outstanding, currency)}</strong>
+                            {creditLimit != null && (
+                              <>
+                                <small className="credit-cell__limit num">of {money(creditLimit, currency)}</small>
+                                <div className="credit-meter" aria-hidden="true">
+                                  <div className={`credit-meter__fill ${creditUsed >= 80 ? 'is-high' : ''}`}
+                                    style={{ width: `${creditUsed}%` }} />
+                                </div>
+                              </>
+                            )}
+                          </div>
                         </td>
                         <td className="text-right">{stats.invoice_count}</td>
                         <td>{formatDate(stats.last_transaction_date)}</td>

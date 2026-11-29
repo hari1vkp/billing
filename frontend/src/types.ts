@@ -115,6 +115,8 @@ export interface Customer {
   pincode?: string | null;
   gstin?: string | null;
   notes?: string | null;
+  credit_limit?: number | null;
+  outstanding_balance?: number;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -153,6 +155,7 @@ export type CustomerInput = Partial<Pick<
   | 'pincode'
   | 'gstin'
   | 'notes'
+  | 'credit_limit'
   | 'is_active'
 >>;
 
@@ -211,6 +214,8 @@ export type InvoiceStatus =
   | 'cancelled'
   | string;
 
+export type InvoicePaymentStatus = 'paid' | 'partial' | 'unpaid';
+
 export interface InvoiceListItem {
   id: string;
   invoice_number: string;
@@ -223,7 +228,30 @@ export interface InvoiceListItem {
   total_amount: number;
   paid_amount: number;
   balance_amount: number;
+  balance_due?: number;
+  payment_status?: InvoicePaymentStatus;
   created_at: string;
+}
+
+export interface CustomerLedgerEntry {
+  id: string;
+  date: string;
+  kind: 'invoice' | 'payment';
+  description: string;
+  invoice_id: string;
+  invoice_number: string;
+  amount: number;
+  method?: PaymentMethod | null;
+  reference?: string | null;
+  running_balance: number;
+}
+
+export interface CustomerLedger {
+  entries: CustomerLedgerEntry[];
+  open_invoices: InvoiceListItem[];
+  total_billed: number;
+  total_paid: number;
+  outstanding_balance: number;
 }
 
 export interface InvoiceItem {
@@ -265,7 +293,10 @@ export interface Invoice {
   total_amount: number;
   paid_amount: number;
   balance_amount: number;
+  balance_due?: number;
+  payment_status?: InvoicePaymentStatus;
   notes?: string | null;
+  stock_adjusted?: boolean;
   public_token: string;
   transaction_ref?: string | null;
   created_at: string;
@@ -373,6 +404,7 @@ export interface Payment {
   notes?: string | null;
   confirmed_at?: string | null;
   confirmed_by?: string | null;
+  recorded_by_user_id?: string | null;
   created_at: string;
 }
 
@@ -518,15 +550,32 @@ export interface PosQuoteRequest {
   transaction_ref: string;
   /** Retail is the default; the backend computes authoritative prices from it. */
   pricing_mode: PricingMode;
+  upi_amount?: number;
 }
 
 /** Body sent by `POST /pos/checkout`. The backend re-derives unit prices. */
 export interface PosCheckoutPayload extends PosQuoteRequest {
-  method: 'upi' | 'cash';
+  checkout_key?: string;
+  method?: 'upi' | 'cash';
+  payments?: { method: 'upi' | 'cash'; amount: number; reference?: string }[];
+  allow_credit?: boolean;
+  due_date?: string;
+  expected_total?: number;
+  cash_tendered?: number;
+  override_credit_limit?: boolean;
+}
+
+export interface PosQuoteResponse {
+  subtotal: number;
+  discount_amount: number;
+  taxable_amount: number;
+  tax_amount: number;
+  total_amount: number;
 }
 
 export interface PosQRResponse {
   qr_data_url: string;
+  qr_matrix?: string[];
   upi_uri: string;
   amount: number;
   upi_id: string;
@@ -534,13 +583,7 @@ export interface PosQRResponse {
   business_name: string;
   transaction_ref: string;
   currency: string;
-  quote: {
-    subtotal: number;
-    discount_amount: number;
-    taxable_amount: number;
-    tax_amount: number;
-    total_amount: number;
-  };
+  quote: PosQuoteResponse;
 }
 
 export interface PosReceipt {
@@ -554,11 +597,13 @@ export interface PosReceipt {
   payment_date?: string | null;
   status: string;
   note: string;
+  change_given?: number;
 }
 
 export interface PosCheckoutResponse {
   invoice: Invoice;
-  payment: Payment;
+  payment: Payment | null;
+  payments?: Payment[];
   receipt: PosReceipt;
 }
 

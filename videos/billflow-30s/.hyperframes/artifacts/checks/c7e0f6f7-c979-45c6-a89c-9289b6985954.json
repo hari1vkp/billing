@@ -1,0 +1,1289 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 9,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 21: assets/audio/click.mp3 at 2.65-3.02s and assets/audio/whoosh.mp3 at 3-3.58s. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 21: assets/audio/whoosh.mp3 at 9.6-10.18s and assets/audio/pop.mp3 at 9.9-10.62s. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 21: assets/audio/pop.mp3 at 9.9-10.62s and assets/audio/pop.mp3 at 10.35-11.07s. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 21: assets/audio/pop.mp3 at 10.35-11.07s and assets/audio/pop.mp3 at 10.8-11.52s. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 21: assets/audio/whoosh.mp3 at 16.8-17.38s and assets/audio/pop.mp3 at 17.15-17.87s. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 21: assets/audio/whoosh.mp3 at 24.6-25.18s and assets/audio/riser.mp3 at 24-26.4s. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 21: assets/audio/impact-bass-1.mp3 at 26.4-28.5s and assets/audio/pop.mp3 at 26.6-27.32s. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "GSAP tweens overlap on \"#ripple\" for opacity, scale between 2.70s and 2.72s.",
+        "selector": "#ripple",
+        "dataAttributes": {},
+        "sourceFile": "/home/hari-victus/.t3/projects/billing/videos/billflow-30s/compositions/01-hook.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Shorten the earlier tween, move the later tween, or add `overwrite: \"auto\"`."
+      },
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "GSAP tweens overlap on \"#bill-shot\" for x, y, scale between 5.35s and 5.46s.",
+        "selector": "#bill-shot",
+        "dataAttributes": {},
+        "sourceFile": "/home/hari-victus/.t3/projects/billing/videos/billflow-30s/compositions/02-bill.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Shorten the earlier tween, move the later tween, or add `overwrite: \"auto\"`."
+      }
+    ],
+    "filesScanned": 7
+  },
+  "runtime": {
+    "ok": false,
+    "errorCount": 1,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "console_error",
+        "severity": "error",
+        "message": "[HyperFrames] composition script error: endcard TypeError: Cannot read properties of undefined (reading 'split')",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "30",
+          "data-width": "1920",
+          "data-height": "1080"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0,
+        "url": "",
+        "line": 4315
+      }
+    ]
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 18,
+    "findings": [
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 1.667,
+        "selector": "#cursor",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 1860.13,
+          "top": 1077.59,
+          "right": 1906.13,
+          "bottom": 1123.59,
+          "width": 46,
+          "height": 46
+        },
+        "containerSelector": "#hook > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "bottom": 43.59
+        },
+        "dataAttributes": {
+          "data-layout-allow-overlap": ""
+        },
+        "sourceFile": "compositions/01-hook.html",
+        "bbox": {
+          "x": 1860.13,
+          "y": 1077.59,
+          "width": 46,
+          "height": 46
+        },
+        "firstSeen": 1.667,
+        "lastSeen": 1.667,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.667
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#split > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -496,
+          "top": 288,
+          "right": -346.28,
+          "bottom": 316,
+          "width": 149.72,
+          "height": 28
+        },
+        "containerSelector": "#main",
+        "text": "Split payment",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 496
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/03-split.html",
+        "bbox": {
+          "x": -496,
+          "y": 288,
+          "width": 149.72,
+          "height": 28
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#split > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > span:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -500,
+          "top": 313,
+          "right": -313.75,
+          "bottom": 412,
+          "width": 186.25,
+          "height": 99
+        },
+        "containerSelector": "#main",
+        "text": "Cash",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 500
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/03-split.html",
+        "bbox": {
+          "x": -500,
+          "y": 313,
+          "width": 186.25,
+          "height": 99
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#split > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > span:nth-of-type(2)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -500,
+          "top": 391.72,
+          "right": -296.52,
+          "bottom": 490.72,
+          "width": 203.48,
+          "height": 99
+        },
+        "containerSelector": "#main",
+        "text": "+ UPI.",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 500
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/03-split.html",
+        "bbox": {
+          "x": -500,
+          "y": 391.72,
+          "width": 203.48,
+          "height": 99
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#row-cash > span:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -496,
+          "top": 540,
+          "right": -375.72,
+          "bottom": 563,
+          "width": 120.28,
+          "height": 23
+        },
+        "containerSelector": "#main",
+        "text": "Cash amount",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 496
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/03-split.html",
+        "bbox": {
+          "x": -496,
+          "y": 540,
+          "width": 120.28,
+          "height": 23
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#row-cash > span:nth-of-type(2)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -496,
+          "top": 561,
+          "right": -282.61,
+          "bottom": 617,
+          "width": 213.39,
+          "height": 56
+        },
+        "containerSelector": "#main",
+        "text": "₹1,000.00",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 496
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/03-split.html",
+        "bbox": {
+          "x": -496,
+          "y": 561,
+          "width": 213.39,
+          "height": 56
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#row-upi > span:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -496,
+          "top": 636.3,
+          "right": -391.11,
+          "bottom": 659.3,
+          "width": 104.89,
+          "height": 23
+        },
+        "containerSelector": "#main",
+        "text": "UPI amount",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 496
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/03-split.html",
+        "bbox": {
+          "x": -496,
+          "y": 636.3,
+          "width": 104.89,
+          "height": 23
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#row-upi > span:nth-of-type(2)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -496,
+          "top": 657.3,
+          "right": -329.48,
+          "bottom": 713.3,
+          "width": 166.52,
+          "height": 56
+        },
+        "containerSelector": "#main",
+        "text": "₹981.28",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 496
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/03-split.html",
+        "bbox": {
+          "x": -496,
+          "y": 657.3,
+          "width": 166.52,
+          "height": 56
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#row-total > span:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -496,
+          "top": 732.59,
+          "right": -413.28,
+          "bottom": 755.59,
+          "width": 82.72,
+          "height": 23
+        },
+        "containerSelector": "#main",
+        "text": "Paid now",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 496
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/03-split.html",
+        "bbox": {
+          "x": -496,
+          "y": 732.59,
+          "width": 82.72,
+          "height": 23
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#row-total > span:nth-of-type(2)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -496,
+          "top": 753.59,
+          "right": -298.58,
+          "bottom": 809.59,
+          "width": 197.42,
+          "height": 56
+        },
+        "containerSelector": "#main",
+        "text": "₹1,981.28",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 496
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/03-split.html",
+        "bbox": {
+          "x": -496,
+          "y": 753.59,
+          "width": 197.42,
+          "height": 56
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_covered",
+        "severity": "info",
+        "time": 15,
+        "selector": "#split > div:nth-of-type(1)",
+        "message": "An opaque element covers the canvas above every other visible clip, so the frame shows only it.",
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "fixHint": "Move the full-frame element below the content (earlier in the DOM or a lower z-index / track), or mark a deliberate full-frame card with data-layout-allow-occlusion.",
+        "dataAttributes": {
+          "data-hf-inner-root": "true",
+          "data-hf-authored-id": "root",
+          "data-width": "1920",
+          "data-height": "1080"
+        },
+        "sourceFile": "compositions/03-split.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 15,
+        "selector": "#split > div:nth-of-type(1) > div:nth-of-type(3)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -540,
+          "top": 0,
+          "right": -20,
+          "bottom": 1080,
+          "width": 520,
+          "height": 1080
+        },
+        "containerSelector": "#split > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 540
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/03-split.html",
+        "bbox": {
+          "x": -540,
+          "y": 0,
+          "width": 520,
+          "height": 1080
+        },
+        "firstSeen": 15,
+        "lastSeen": 15,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 25,
+        "selector": "#insights > div:nth-of-type(1) > div:nth-of-type(2) > span:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -496,
+          "top": 286,
+          "right": -351.03,
+          "bottom": 314,
+          "width": 144.97,
+          "height": 28
+        },
+        "containerSelector": "#main",
+        "text": "After the sale",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 496
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/05-insights.html",
+        "bbox": {
+          "x": -496,
+          "y": 286,
+          "width": 144.97,
+          "height": 28
+        },
+        "firstSeen": 25,
+        "lastSeen": 25,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          25
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 25,
+        "selector": "#insights > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -498,
+          "top": 316,
+          "right": -190.23,
+          "bottom": 396,
+          "width": 307.77,
+          "height": 80
+        },
+        "containerSelector": "#main",
+        "text": "Every sale,",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 498
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/05-insights.html",
+        "bbox": {
+          "x": -498,
+          "y": 316,
+          "width": 307.77,
+          "height": 80
+        },
+        "firstSeen": 25,
+        "lastSeen": 25,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          25
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 25,
+        "selector": "#insights > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(2)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -498,
+          "top": 380.67,
+          "right": -88.19,
+          "bottom": 460.67,
+          "width": 409.81,
+          "height": 80
+        },
+        "containerSelector": "#main",
+        "text": "accounted for.",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 498
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/05-insights.html",
+        "bbox": {
+          "x": -498,
+          "y": 380.67,
+          "width": 409.81,
+          "height": 80
+        },
+        "firstSeen": 25,
+        "lastSeen": 25,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          25
+        ]
+      },
+      {
+        "code": "canvas_overflow",
+        "severity": "info",
+        "time": 25,
+        "selector": "#insights > div:nth-of-type(1) > div:nth-of-type(2) > p:nth-of-type(1)",
+        "message": "Text extends outside the composition canvas.",
+        "rect": {
+          "left": -494,
+          "top": 550,
+          "right": -135.53,
+          "bottom": 579,
+          "width": 358.47,
+          "height": 29
+        },
+        "containerSelector": "#main",
+        "text": "Sales. Collections. Receivables.",
+        "fixHint": "Move the text inward, reduce its size, or mark intentional off-canvas animation with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 494
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/05-insights.html",
+        "bbox": {
+          "x": -494,
+          "y": 550,
+          "width": 358.47,
+          "height": 29
+        },
+        "firstSeen": 25,
+        "lastSeen": 25,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          25
+        ]
+      },
+      {
+        "code": "canvas_covered",
+        "severity": "info",
+        "time": 25,
+        "selector": "#insights > div:nth-of-type(1)",
+        "message": "An opaque element covers the canvas above every other visible clip, so the frame shows only it.",
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "fixHint": "Move the full-frame element below the content (earlier in the DOM or a lower z-index / track), or mark a deliberate full-frame card with data-layout-allow-occlusion.",
+        "dataAttributes": {
+          "data-hf-inner-root": "true",
+          "data-hf-authored-id": "root",
+          "data-width": "1920",
+          "data-height": "1080"
+        },
+        "sourceFile": "compositions/05-insights.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "firstSeen": 25,
+        "lastSeen": 25,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          25
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 25,
+        "selector": "#insights > div:nth-of-type(1) > div:nth-of-type(2)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -540,
+          "top": 0,
+          "right": -20,
+          "bottom": 1080,
+          "width": 520,
+          "height": 1080
+        },
+        "containerSelector": "#insights > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 540
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/05-insights.html",
+        "bbox": {
+          "x": -540,
+          "y": 0,
+          "width": 520,
+          "height": 1080
+        },
+        "firstSeen": 25,
+        "lastSeen": 25,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          25
+        ]
+      }
+    ],
+    "duration": 30,
+    "samples": [
+      1.667,
+      5,
+      8.333,
+      11.667,
+      15,
+      18.333,
+      21.667,
+      25,
+      28.333
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 18,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.667,
+      8.333,
+      15,
+      21.667,
+      28.333
+    ],
+    "checked": 18,
+    "passed": 18
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 7,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "first_frame_empty",
+        "severity": "warning",
+        "message": "Frame 0 shows only the background, and the first frame is the thumbnail on social players: have the title or key image already on screen at 0 s instead of entering from nothing; see references/review.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"From scan to settlement.\" renders at 27 px for 1.88 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "From scan to settlement.",
+        "selector": "#sub",
+        "dataAttributes": {},
+        "sourceFile": "compositions/01-hook.html",
+        "bbox": {
+          "x": 60,
+          "y": 647,
+          "width": 315.02,
+          "height": 33
+        },
+        "time": 1.125,
+        "times": [
+          1.125
+        ],
+        "fontPx": 27,
+        "floorPx": 28,
+        "seconds": 1.875,
+        "elements": [
+          {
+            "selector": "#sub",
+            "text": "From scan to settlement.",
+            "fontPx": 27,
+            "time": 1.125,
+            "seconds": 1.875
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 2 text elements stay under it for 0.5 s or more, the smallest \"Bill total\" at 22 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Bill total",
+        "selector": "#total-caption > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/02-bill.html",
+        "bbox": {
+          "x": 120,
+          "y": 822,
+          "width": 131.45,
+          "height": 26
+        },
+        "time": 8.125,
+        "times": [
+          8.125,
+          8.625
+        ],
+        "fontPx": 22,
+        "floorPx": 28,
+        "seconds": 1.5,
+        "elements": [
+          {
+            "selector": "#total-caption > span:nth-of-type(1)",
+            "text": "Bill total",
+            "fontPx": 22,
+            "time": 8.125,
+            "seconds": 1.5
+          },
+          {
+            "selector": "span.label",
+            "text": "GST included",
+            "fontPx": 22,
+            "time": 8.625,
+            "seconds": 1
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 4 text elements stay under it for 0.5 s or more, the smallest \"Cash amount\" at 19 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Cash amount",
+        "selector": "#row-cash > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/03-split.html",
+        "bbox": {
+          "x": 44,
+          "y": 540,
+          "width": 120.28,
+          "height": 23
+        },
+        "time": 10,
+        "times": [
+          9.75,
+          10,
+          10.375,
+          10.875
+        ],
+        "fontPx": 19,
+        "floorPx": 28,
+        "seconds": 2.75,
+        "elements": [
+          {
+            "selector": "#row-cash > span:nth-of-type(1)",
+            "text": "Cash amount",
+            "fontPx": 19,
+            "time": 10,
+            "seconds": 2.75
+          },
+          {
+            "selector": "#row-upi > span:nth-of-type(1)",
+            "text": "UPI amount",
+            "fontPx": 19,
+            "time": 10.375,
+            "seconds": 2.375
+          },
+          {
+            "selector": "#row-total > span:nth-of-type(1)",
+            "text": "Paid now",
+            "fontPx": 19,
+            "time": 10.875,
+            "seconds": 1.875
+          },
+          {
+            "selector": "#split > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "Split payment",
+            "fontPx": 23,
+            "time": 9.75,
+            "seconds": 3
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"Amount received\" renders at 22 px for 2.75 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Amount received",
+        "selector": "#amount-line",
+        "dataAttributes": {},
+        "sourceFile": "compositions/04-paid.html",
+        "bbox": {
+          "x": 54,
+          "y": 792,
+          "width": 181.55,
+          "height": 26
+        },
+        "time": 17.75,
+        "times": [
+          17.75
+        ],
+        "fontPx": 22,
+        "floorPx": 28,
+        "seconds": 2.75,
+        "elements": [
+          {
+            "selector": "#amount-line",
+            "text": "Amount received",
+            "fontPx": 22,
+            "time": 17.75,
+            "seconds": 2.75
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 2 text elements stay under it for 0.5 s or more, the smallest \"After the sale\" at 23 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "After the sale",
+        "selector": "#insights > div:nth-of-type(1) > div:nth-of-type(2) > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/05-insights.html",
+        "bbox": {
+          "x": 30.92,
+          "y": 286,
+          "width": 144.97,
+          "height": 28
+        },
+        "time": 20.5,
+        "times": [
+          20.5,
+          21.375
+        ],
+        "fontPx": 23,
+        "floorPx": 28,
+        "seconds": 2.75,
+        "elements": [
+          {
+            "selector": "#insights > div:nth-of-type(1) > div:nth-of-type(2) > span:nth-of-type(1)",
+            "text": "After the sale",
+            "fontPx": 23,
+            "time": 20.5,
+            "seconds": 2.75
+          },
+          {
+            "selector": "#insights > div:nth-of-type(1) > div:nth-of-type(2) > p:nth-of-type(1)",
+            "text": "Sales. Collections. Receivables.",
+            "fontPx": 24,
+            "time": 21.375,
+            "seconds": 1.875
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"Built for the shop floor.\" renders at 23 px for 3.50 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Built for the shop floor.",
+        "selector": "#cta",
+        "dataAttributes": {},
+        "sourceFile": "compositions/06-endcard.html",
+        "bbox": {
+          "x": 834.75,
+          "y": 748,
+          "width": 250.48,
+          "height": 28
+        },
+        "time": 26.5,
+        "times": [
+          26.5
+        ],
+        "fontPx": 23,
+        "floorPx": 28,
+        "seconds": 3.5,
+        "elements": [
+          {
+            "selector": "#cta",
+            "text": "Built for the shop floor.",
+            "fontPx": 23,
+            "time": 26.5,
+            "seconds": 3.5
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 240
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

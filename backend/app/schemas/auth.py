@@ -88,6 +88,9 @@ class UserOut(ORMModel):
     phone: str | None = None
     role: str
     is_active: bool
+    salary_cycle: str | None = None
+    salary_amount: float | None = None
+    salary_active: bool = True
     created_at: datetime
 
 
