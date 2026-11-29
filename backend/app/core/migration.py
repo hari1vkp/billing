@@ -66,6 +66,8 @@ def run_migrations(engine: Engine) -> None:
     user_columns = {column["name"] for column in inspector.get_columns("users")} if "users" in table_names else set()
 
     with engine.begin() as conn:
+        if {"business_id", "issue_date", "created_at"} <= gst_columns.get("invoices", set()):
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_invoice_business_date ON invoices (business_id, issue_date, created_at)"))
         if user_columns:
             for column, sql_type in (
                 ("salary_cycle", "VARCHAR(12)"), ("salary_amount", "NUMERIC(14,2)"),
@@ -186,7 +188,7 @@ def run_migrations(engine: Engine) -> None:
                 ))
 
         if "products" in table_names:
-            columns = {c["name"] for c in inspector.get_columns("products")}
+            columns = gst_columns["products"]
             if "barcode" not in columns:
                 logger.info("Migration: adding products.barcode")
                 conn.execute(text("ALTER TABLE products ADD COLUMN barcode VARCHAR(64)"))
@@ -229,7 +231,7 @@ def run_migrations(engine: Engine) -> None:
             )
 
         if "invoices" in table_names:
-            columns = {c["name"] for c in inspector.get_columns("invoices")}
+            columns = gst_columns["invoices"]
             if "transaction_ref" not in columns:
                 logger.info("Migration: adding invoices.transaction_ref and backfilling")
                 conn.execute(
@@ -263,7 +265,7 @@ def run_migrations(engine: Engine) -> None:
             )
 
         if "invoice_items" in table_names:
-            columns = {c["name"] for c in inspector.get_columns("invoice_items")}
+            columns = gst_columns["invoice_items"]
             if "wholesale_discount_percent" not in columns:
                 logger.info("Migration: adding invoice_items.wholesale_discount_percent")
                 conn.execute(
@@ -392,9 +394,7 @@ def run_migrations(engine: Engine) -> None:
         # product_id, so the supplier SKU column was empty. Fill it from the
         # linked product's SKU (or barcode) WITHOUT overwriting entered values
         # and WITHOUT touching supplier price (the owner sets that per supplier).
-        product_columns = {
-            column["name"] for column in inspector.get_columns("products")
-        } if "products" in table_names else set()
+        product_columns = gst_columns["products"] if "products" in table_names else set()
         if (
             {"supplier_products", "products"}.issubset(table_names)
             and {"sku", "barcode"}.issubset(product_columns)

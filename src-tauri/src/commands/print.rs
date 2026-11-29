@@ -2,7 +2,21 @@ use std::process::Command;
 
 /// `print_file` — hand a generated file to the OS print subsystem.
 #[tauri::command]
-pub fn print_file(path: String) -> Result<(), String> {
+pub async fn print_file(
+    state: tauri::State<'_, crate::services::backend::Backend>,
+    path: String,
+) -> Result<(), String> {
+    let file = std::path::PathBuf::from(&path);
+    if !state
+        .exports
+        .lock()
+        .map_err(|e| e.to_string())?
+        .contains(&file)
+        || file.extension().and_then(|s| s.to_str()) != Some("pdf")
+        || !file.is_file()
+    {
+        return Err("Select and save a generated PDF before printing".into());
+    }
     #[cfg(target_os = "windows")]
     {
         // Single-quote escaping for PowerShell string literals.
@@ -23,10 +37,7 @@ pub fn print_file(path: String) -> Result<(), String> {
 
     #[cfg(target_os = "linux")]
     {
-        let status = match Command::new("xdg-open").arg(&path).status() {
-            Ok(status) if status.success() => return Ok(()),
-            _ => Command::new("gio").args(["open", &path]).status(),
-        };
+        let status = Command::new("lp").arg("--").arg(&path).status();
         match status {
             Ok(status) if status.success() => Ok(()),
             Ok(status) => Err(format!("Print command failed with status {status}")),

@@ -1,24 +1,8 @@
 import type { GoogleRegistration, LoginResponse, QueryValue } from '../types';
-import { getBackendUrl, isTauri } from '../tauri';
+import { backendFetch, downloadNative } from '../tauri';
 
-const BASE_URL = '/api/v1';
-const DEFAULT_TAURI_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 const ACCESS_KEY = 'bf_access_token';
 const REFRESH_KEY = 'bf_refresh_token';
-
-/**
- * Resolve the API base exactly once: the relative `/api/v1` in the browser, or
- * the configured absolute URL from the Tauri host (with a safe default).
- */
-let apiBasePromise: Promise<string> | null = null;
-
-function getApiBase(): Promise<string> {
-  if (!isTauri()) return Promise.resolve(BASE_URL);
-  if (apiBasePromise === null) {
-    apiBasePromise = getBackendUrl().catch(() => DEFAULT_TAURI_BASE_URL);
-  }
-  return apiBasePromise;
-}
 
 export class ApiError extends Error {
   status: number;
@@ -86,7 +70,7 @@ async function refreshTokens(): Promise<boolean> {
 
   refreshInFlight = (async () => {
     try {
-      const response = await fetch(`${await getApiBase()}/auth/refresh`, {
+      const response = await backendFetch(`/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh_token: refreshToken }),
@@ -119,12 +103,12 @@ function authHeaders(init: RequestInit): Headers {
   return headers;
 }
 
-async function fetchWithAuth(
+export async function fetchWithAuth(
   path: string,
   init: RequestInit = {},
   allowRefresh = true,
 ): Promise<Response> {
-  let response = await fetch(`${await getApiBase()}${path}`, {
+  let response = await backendFetch(path, {
     ...init,
     headers: authHeaders(init),
   });
@@ -132,7 +116,7 @@ async function fetchWithAuth(
   if (response.status === 401 && allowRefresh && !isAuthPath(path)) {
     const refreshed = await refreshTokens();
     if (refreshed) {
-      response = await fetch(`${await getApiBase()}${path}`, {
+      response = await backendFetch(path, {
         ...init,
         headers: authHeaders(init),
       });
@@ -196,6 +180,11 @@ export const api = {
     });
     return parseResponse<T>(response);
   },
+  upload: async <T>(path: string, file: File): Promise<T> => {
+    const form = new FormData();
+    form.append('file', file);
+    return parseResponse<T>(await fetchWithAuth(path, { method: 'POST', body: form }));
+  },
   signInWithGoogle: async (code: string, registration?: GoogleRegistration) => {
     const response = await fetchWithAuth('/auth/google', {
       method: 'POST',
@@ -224,25 +213,17 @@ export async function downloadFile(path: string, filename: string): Promise<void
     await parseResponse(response);
     throw new ApiError('Download failed', response.status);
   }
-  const blob = await response.blob();
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  await downloadNative(filename, await response.blob());
 }
 
 /** Unauthenticated calls used by the public payment link page. */
 export const publicApi = {
   get: async <T>(path: string): Promise<T> => {
-    const response = await fetch(`${await getApiBase()}${path}`, { method: 'GET' });
+    const response = await backendFetch(path, { method: 'GET' });
     return parseResponse<T>(response);
   },
   post: async <T>(path: string, body?: unknown): Promise<T> => {
-    const response = await fetch(`${await getApiBase()}${path}`, {
+    const response = await backendFetch(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),

@@ -16,6 +16,10 @@ node_modules/
 dist/
 .vite/
 *.tsbuildinfo
+/target/
+/build/
+/desktop-runtime/
+*.spec
 
 # Environment & secrets
 .env

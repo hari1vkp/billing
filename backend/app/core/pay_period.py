@@ -1,7 +1,7 @@
 from datetime import date, datetime, time, timedelta, timezone
-from zoneinfo import ZoneInfo
 
-PAYROLL_TZ = ZoneInfo("Asia/Kolkata")
+# India uses a fixed UTC offset; avoid a system timezone-data dependency on Windows.
+PAYROLL_TZ = timezone(timedelta(hours=5, minutes=30))
 
 
 def period_start(cycle: str, day: date) -> date:

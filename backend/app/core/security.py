@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 import hashlib
+import hmac
 import secrets
 from typing import Any, Optional
 
@@ -20,6 +21,12 @@ def hash_password(password: str) -> str:
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     try:
+        if hashed_password.startswith("pbkdf2$"):
+            _, salt, expected = hashed_password.split("$")
+            salt, expected = bytes.fromhex(salt), bytes.fromhex(expected)
+            if len(salt) != 32 or len(expected) != 32:
+                return False
+            return hmac.compare_digest(hashlib.pbkdf2_hmac("sha256", plain_password.encode(), salt, 210000), expected)
         return bcrypt.checkpw(
             plain_password.encode("utf-8"), hashed_password.encode("utf-8")
         )

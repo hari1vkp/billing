@@ -12,7 +12,7 @@ class InvoiceItemCreate(BaseModel):
     # resolves it within the current business.
     barcode: str | None = Field(default=None, max_length=64)
     description: str | None = Field(default=None, max_length=300)
-    quantity: float = Field(gt=0)
+    quantity: float = Field(gt=0, le=99999999999.999, multiple_of=0.001, allow_inf_nan=False)
     unit_price: float | None = Field(default=None, ge=0)
     discount_percent: float = Field(default=0, ge=0, le=100)
     gst_rate: float | None = Field(default=None, ge=0, le=100)

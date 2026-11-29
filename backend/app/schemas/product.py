@@ -51,7 +51,7 @@ class ProductUpdate(BaseModel):
     hsn_code: str | None = None
     price: float | None = Field(default=None, ge=0)
     gst_rate: float | None = Field(default=None, ge=0, le=100)
-    stock: float | None = Field(default=None, ge=0)
+    stock: float | None = Field(default=None, allow_inf_nan=False)
     track_inventory: bool | None = None
     is_service: bool | None = None
     low_stock_threshold: float | None = Field(default=None, ge=0)

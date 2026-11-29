@@ -1,0 +1,50 @@
+{
+  "scope": "Synthetic file SQLite, foreign_keys=ON; service calls, not HTTP or desktop; WAL/FULL; serialized BEGIN IMMEDIATE; exact scaled integers; no production data",
+  "tables": [
+    "activity_logs",
+    "businesses",
+    "cash_movements",
+    "cash_shifts",
+    "customer_interactions",
+    "customers",
+    "google_identities",
+    "invoice_items",
+    "invoices",
+    "payments",
+    "products",
+    "purchase_reminder_items",
+    "purchase_reminder_lists",
+    "refresh_tokens",
+    "staff_payouts",
+    "stock_movements",
+    "supplier_products",
+    "supplier_purchase_items",
+    "supplier_purchases",
+    "supplier_visits",
+    "suppliers",
+    "users",
+    "webhook_events"
+  ],
+  "create_commit_one_line_1000_records": {
+    "samples": 1000,
+    "median_ms": 8.992490500531858,
+    "max_ms": 50.16022299969336
+  },
+  "pdf_one_line": {
+    "samples": 20,
+    "median_ms": 6.582216998140211,
+    "max_ms": 9.305640000093263
+  },
+  "pdf_bytes": 3030,
+  "overview_1000_records": {
+    "samples": 20,
+    "median_ms": 1.046816500092973,
+    "max_ms": 4.085590000613593
+  },
+  "list_20_of_1000": {
+    "samples": 20,
+    "median_ms": 2.65641400073946,
+    "max_ms": 7.38223399821436
+  },
+  "sqlite_search": "passed"
+}

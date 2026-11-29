@@ -1,0 +1,18 @@
+{
+  "source_changed": false,
+  "activated": false,
+  "counts_preserved": {
+    "businesses": 1,
+    "customers": 3,
+    "products": 6,
+    "users": 1,
+    "activity_logs": 7,
+    "customer_interactions": 0,
+    "invoices": 7,
+    "stock_movements": 9,
+    "invoice_items": 12,
+    "payments": 6
+  },
+  "financial_check": "Every shared exact-numeric field compared per ID; no rounding or repricing permitted",
+  "scope": "Read-only conversion preview of existing native database; staging copy removed after validation. First installed launch performs the same copy only when desktop.sqlite3 is absent."
+}

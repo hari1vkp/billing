@@ -1,17 +1,8 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import (
-    Date,
-    DateTime,
-    Enum,
-    ForeignKey,
-    JSON,
-    Numeric,
-    String,
-    Text,
-    UniqueConstraint,
-)
+from sqlalchemy import Date, DateTime, Enum, ForeignKey, JSON, String, Text, UniqueConstraint
+from app.core.numeric import ExactNumeric as Numeric
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import BaseModel

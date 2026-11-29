@@ -2,9 +2,10 @@
 
 BillFlow is a billing-first point-of-sale and business management app for small
 and medium businesses. The primary application is a **React + TypeScript web
-app** backed by **FastAPI + PostgreSQL**. An optional **Tauri 2** shell can
-package the same frontend as a native Linux/Windows desktop app without
-bundling Chromium.
+app** backed by **FastAPI + PostgreSQL**. The **Tauri 2 desktop app** packages the same frontend and automatically manages
+a bundled local FastAPI process with authoritative SQLite storage. Core desktop
+operations need no internet, PostgreSQL server or developer runtimes. The hosted
+web deployment continues to use PostgreSQL.
 
 ![BillFlow POS — barcode-first billing screen](docs/screenshots/pos.png)
 
@@ -15,7 +16,7 @@ bundling Chromium.
 | `frontend/` | React + TypeScript + Vite UI — the visual source of truth |
 | `backend/` | FastAPI application: REST APIs, business logic, SQLAlchemy models, PostgreSQL |
 | `src-tauri/` | Optional Tauri 2 native shell (Rust commands, config, capabilities, icons) |
-| `shared/` | `billflow-shared` Rust library used by the Tauri shell for local SQLite operations |
+| `shared/` | Isolated Rust library retained for the excluded egui prototype and its tests |
 | `desktop/` | Earlier egui prototype, retained for reference but not built |
 | `linux-app/`, `windows-app/` | Tauri build scripts and packaging for Linux/Windows |
 | `mcp-server/` | Separate Product Discovery MCP server for external AI assistants |
@@ -74,14 +75,17 @@ Demo login: `demo@billingapp.com` / `Demo@1234` (staff:
 From the repository root:
 
 ```bash
-npm install
+npm ci
+npm --prefix frontend ci
+# Install backend/requirements-desktop-build.txt into backend/.venv first.
 npm run tauri:dev       # development window
-npm run tauri:build     # installers in src-tauri/target/release/bundle/
+npm run tauri:build     # installers in target/release/bundle/
 ```
 
 See the [Linux build](linux-app/README.md), [Windows build](windows-app/README.md)
 and their packaging notes. Tauri uses WebKit2GTK on Linux and WebView2 on
-Windows; no Node, Python or browser runtime is bundled.
+Windows. Python and offline OCR resources are bundled; Node and Chromium are not.
+See [implementation results and release limitations](docs/audit/IMPLEMENTATION.md).
 
 ## Product Discovery MCP server
 
@@ -93,10 +97,17 @@ barcodes. It never manages BillFlow inventory or business data.
 
 - **PostgreSQL** is the centralized store for the web app. All business data is
   tenant-scoped by `business_id`.
-- **Local SQLite** is used by the Tauri shell for offline/native operations,
-  backups and restore; it is not a parallel product catalogue.
-- Credentials and privileged native operations stay in Rust when using Tauri;
-  the frontend never handles database secrets.
+- **Desktop SQLite** is the authoritative local store at `<app-data>/desktop.sqlite3`.
+  It uses the same Python services as the web app, with exact scaled-integer
+  financial storage, serialized transactions, WAL and FULL durability.
+- The signing key lives in the private app-data directory. A per-launch private
+  transport credential is passed through native IPC and held only in UI memory.
+- Settings → Local backups exports the active database and UI preferences. Restore
+  validates the staged file and keeps a recovery copy before replacement.
+- A recognized old native `billflow.sqlite3` is copied on first desktop launch
+  only when the new store is absent, with ID/count/financial reconciliation and
+  existing-login compatibility. The original remains unchanged. There is no
+  automatic merge into an existing desktop store or hosted-data synchronization.
 
 ## Tests
 

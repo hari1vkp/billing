@@ -8,7 +8,7 @@ transaction that triggered it. The main entity change stays intact.
 import logging
 from datetime import date
 
-from sqlalchemy import Date, cast, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models.activity_log import ActivityLog
@@ -92,9 +92,9 @@ def list_activity(
             )
         )
     if from_date:
-        stmt = stmt.where(cast(ActivityLog.created_at, Date) >= from_date)
+        stmt = stmt.where(func.date(ActivityLog.created_at) >= from_date)
     if to_date:
-        stmt = stmt.where(cast(ActivityLog.created_at, Date) <= to_date)
+        stmt = stmt.where(func.date(ActivityLog.created_at) <= to_date)
 
     total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
     items = list(

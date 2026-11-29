@@ -1,0 +1,82 @@
+{
+  "scope": "Synthetic file SQLite, foreign_keys=ON; service calls, not HTTP or desktop; WAL/FULL; serialized BEGIN IMMEDIATE; exact scaled integers; no production data",
+  "tables": [
+    "activity_logs",
+    "businesses",
+    "cash_movements",
+    "cash_shifts",
+    "customer_interactions",
+    "customers",
+    "google_identities",
+    "invoice_items",
+    "invoices",
+    "payments",
+    "products",
+    "purchase_reminder_items",
+    "purchase_reminder_lists",
+    "refresh_tokens",
+    "staff_payouts",
+    "stock_movements",
+    "supplier_products",
+    "supplier_purchase_items",
+    "supplier_purchases",
+    "supplier_visits",
+    "suppliers",
+    "users",
+    "webhook_events"
+  ],
+  "create_commit_one_line_1000_records": {
+    "samples": 1000,
+    "median_ms": 6.140249999589287,
+    "max_ms": 37.33936100252322
+  },
+  "pdf_one_line": {
+    "samples": 20,
+    "median_ms": 6.416019998141564,
+    "max_ms": 8.834073996695224
+  },
+  "pdf_bytes": 3030,
+  "overview_1000_records": {
+    "samples": 20,
+    "median_ms": 0.7607605002704076,
+    "max_ms": 3.559536002285313
+  },
+  "list_20_of_1000": {
+    "samples": 20,
+    "median_ms": 2.6251714989484753,
+    "max_ms": 6.003840000630589
+  },
+  "sqlite_search": "passed",
+  "list_20_of_10000": {
+    "samples": 10,
+    "median_ms": 8.727133499633055,
+    "max_ms": 9.483544999966398
+  },
+  "overview_10000": {
+    "samples": 10,
+    "median_ms": 3.747887498320779,
+    "max_ms": 4.123178998270305
+  },
+  "list_20_of_100000": {
+    "samples": 10,
+    "median_ms": 62.33579350009677,
+    "max_ms": 63.17601699993247
+  },
+  "overview_100000": {
+    "samples": 10,
+    "median_ms": 29.710006499954034,
+    "max_ms": 30.097799997747643
+  },
+  "invoice_list_plan_before": [
+    "(5, 0, 0, 'SEARCH invoices USING INDEX ix_invoices_business_id (business_id=?)')",
+    "(23, 0, 0, 'USE TEMP B-TREE FOR ORDER BY')"
+  ],
+  "invoice_list_plan_after": [
+    "(5, 0, 0, 'SEARCH invoices USING INDEX ix_invoice_business_date (business_id=?)')"
+  ],
+  "list_20_of_100000_with_composite_index": {
+    "samples": 10,
+    "median_ms": 26.61059299862245,
+    "max_ms": 27.906801999051822
+  }
+}

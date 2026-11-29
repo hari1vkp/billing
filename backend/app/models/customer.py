@@ -1,6 +1,7 @@
 from decimal import Decimal
 
-from sqlalchemy import Boolean, Enum, ForeignKey, Numeric, String, Text
+from sqlalchemy import Boolean, Enum, ForeignKey, String, Text
+from app.core.numeric import ExactNumeric as Numeric
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import BaseModel

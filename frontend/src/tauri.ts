@@ -8,65 +8,32 @@ export interface AppInfo {
   platform: string;
 }
 
-/** Shape returned by the `local_db_status` Tauri command. */
-export interface LocalDbStatus {
-  exists: boolean;
-  path: string;
-  tables: number;
-}
-
-/** True when running inside the Tauri desktop shell. */
 export function isTauri(): boolean {
   return '__TAURI_INTERNALS__' in window;
 }
 
-/** Typed wrapper for the `app_info` command. */
-export function appInfo(): Promise<AppInfo> {
-  return invoke<AppInfo>('app_info');
-}
+export function appInfo(): Promise<AppInfo> { return invoke<AppInfo>('app_info'); }
 
-let cachedBackendUrl: string | null = null;
-
-/**
- * Resolve the configured backend API base URL. The value is cached after the
- * first successful call so the API client only has to resolve it once.
- */
-export async function getBackendUrl(): Promise<string> {
-  if (cachedBackendUrl === null) {
-    cachedBackendUrl = await invoke<string>('get_backend_url');
+let connection: Promise<{ url: string; token: string }> | undefined;
+export async function backendFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  let base = '/api/v1';
+  if (isTauri()) {
+    connection ??= invoke('get_backend_connection');
+    const local = await connection;
+    base = local.url;
+    headers.set('X-BillFlow-Desktop', local.token);
   }
-  return cachedBackendUrl;
+  return fetch(base + path, { ...init, headers, signal: init.signal ?? AbortSignal.timeout(30000) });
 }
 
-/** Typed wrapper for the `set_backend_url` command. */
-export async function setBackendUrl(url: string): Promise<void> {
-  await invoke<void>('set_backend_url', { url });
-  cachedBackendUrl = null;
-}
-
-/** Typed wrapper for the `backup_database` command. */
-export function backupDatabase(path?: string): Promise<string> {
-  return invoke<string>('backup_database', { path: path ?? null });
-}
-
-/** Typed wrapper for the `restore_database` command. */
-export function restoreDatabase(path: string): Promise<void> {
-  return invoke<void>('restore_database', { path });
-}
-
-/** Typed wrapper for the `save_export_bytes` command. */
 export function saveExportBytes(name: string, bytes: number[]): Promise<string> {
   return invoke<string>('save_export_bytes', { name, bytes });
 }
 
-/** Typed wrapper for the `print_file` command. */
-export function printFile(path: string): Promise<void> {
-  return invoke<void>('print_file', { path });
-}
-
-/** Typed wrapper for the `local_db_status` command. */
-export function localDbStatus(): Promise<LocalDbStatus> {
-  return invoke<LocalDbStatus>('local_db_status');
+export function printFile(path: string): Promise<void> { return invoke('print_file', { path }); }
+export function openCustomerDisplay(terminal: string): Promise<void> {
+  return invoke('open_customer_display', { terminal });
 }
 
 /**

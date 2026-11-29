@@ -1,6 +1,7 @@
 """FastAPI application entry point."""
 
 import logging
+import secrets
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -38,10 +39,32 @@ app.include_router(api_router)
 # Public display socket lives at the root path, outside /api/v1.
 app.include_router(display_ws_router)
 
+if settings.DESKTOP_MODE:
+    from app.api.desktop import router as desktop_router
+    app.include_router(desktop_router, prefix=settings.API_PREFIX)
+
+    @app.middleware("http")
+    async def private_desktop_transport(request: Request, call_next):
+        if request.method == "OPTIONS":
+            origin = request.headers.get("origin", "")
+            if origin in settings.cors_origins_list:
+                return JSONResponse({}, headers={
+                    "Access-Control-Allow-Origin": origin,
+                    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+                    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-BillFlow-Desktop, X-Requested-With",
+                    "Vary": "Origin",
+                })
+        if not settings.DESKTOP_TOKEN or not secrets.compare_digest(request.headers.get("x-billflow-desktop", ""), settings.DESKTOP_TOKEN):
+            return JSONResponse({"detail": "Private desktop API"}, status_code=403)
+        if request.url.path.startswith((settings.API_PREFIX + "/public", settings.API_PREFIX + "/webhooks")):
+            return JSONResponse({"detail": "Use a hosted workspace for public integrations"}, status_code=404)
+        return await call_next(request)
+
 
 @app.on_event("startup")
 def on_startup() -> None:
-    run_migrations(engine)
+    if not settings.DESKTOP_MODE:
+        run_migrations(engine)
     logger.info("Database schema ready")
 
 

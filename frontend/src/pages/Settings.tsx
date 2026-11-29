@@ -34,6 +34,7 @@ import {
 } from '../components/UI';
 import type { AppUser, Business, BusinessUpdate, MessageResponse } from '../types';
 import { AICatalogue } from './AICatalogue';
+import { DesktopData } from '../components/DesktopData';
 
 export function Settings() {
   const { user, business, setBusiness } = useAuth();
@@ -198,6 +199,7 @@ export function Settings() {
   return (
     <>
       <PageHeader title="Settings" subtitle="Manage your business profile, payments and team" />
+      {isOwner && <DesktopData />}
 
       {!isOwner && (
         <div className="alert alert--info">

@@ -68,6 +68,8 @@ def refresh(data: RefreshRequest, request: Request, db: Session = Depends(get_db
     try:
         return auth_service.refresh(db, data.refresh_token, ua, ip)
     except auth_service.AuthError as exc:
+        # Persist replay-triggered session revocations before the error rollback.
+        db.commit()
         raise HTTPException(status_code=401, detail=str(exc))
 
 

@@ -10,11 +10,3 @@ pub struct AppInfo {
     pub db_path: String,
     pub platform: String,
 }
-
-/// Health summary of the local SQLite database.
-#[derive(Debug, Clone, Serialize)]
-pub struct LocalDbStatus {
-    pub exists: bool,
-    pub path: String,
-    pub tables: usize,
-}

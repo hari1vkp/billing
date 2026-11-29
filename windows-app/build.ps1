@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 $ScriptDir = $PSScriptRoot
 $RootDir = Split-Path -Parent $ScriptDir
 $DistDir = Join-Path $ScriptDir 'packaging\dist'
-$BundleDir = Join-Path $RootDir 'src-tauri\target\release\bundle'
+$BundleDir = Join-Path $RootDir 'target\release\bundle'
 $RootPackageJson = Join-Path $RootDir 'package.json'
 $TauriConf = Join-Path $RootDir 'src-tauri\tauri.conf.json'
 
@@ -31,11 +31,13 @@ if (-not (Test-Path -LiteralPath $TauriConf)) {
 Push-Location $RootDir
 try {
     Write-Host '==> Installing frontend dependencies (npm install)'
-    & npm install
+    & npm ci
     if ($LASTEXITCODE -ne 0) { throw "npm install failed with exit code $LASTEXITCODE" }
 
+    & npm --prefix frontend ci
+    if ($LASTEXITCODE -ne 0) { throw "frontend dependency install failed" }
     Write-Host '==> Building Tauri app (npm run tauri:build)'
-    & npm run tauri:build
+    & npm run tauri:build -- --bundles nsis,msi
     if ($LASTEXITCODE -ne 0) { throw "npm run tauri:build failed with exit code $LASTEXITCODE" }
 } finally {
     Pop-Location

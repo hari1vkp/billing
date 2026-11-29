@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isTauri, openCustomerDisplay } from '../tauri';
 import { Monitor, Smartphone } from 'lucide-react';
 import type { useCustomerDisplay } from '../lib/customerDisplaySync';
 import { DisplayQr } from './DisplayQr';
@@ -11,10 +12,11 @@ export function CustomerDisplayPanel({ terminal, connected, pair, session }: Ret
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const url = session && new URL(session.url, window.location.origin).href;
-  const isLoopback = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  const isLoopback = isTauri() || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 
   async function pairPhone() {
     setPhone(true);
+    if (isTauri()) { setError('Phone pairing uses a hosted workspace. Open a second screen for this offline desktop.'); return; }
     if (session) return;
     setLoading(true);
     setError('');
@@ -38,6 +40,7 @@ export function CustomerDisplayPanel({ terminal, connected, pair, session }: Ret
       <div className="display-pairing">
         <p role="status">{connected ? `${connected} display${connected === 1 ? '' : 's'} connected` : 'No screen connected'}</p>
         <Button icon={<Monitor size={16} />} onClick={() => {
+          if (isTauri()) { void openCustomerDisplay(terminal).catch(cause => setError(String(cause))); return; }
           const screen = new URLSearchParams({screen: terminal});
           window.open('/customer-display?' + screen.toString(), '_blank', 'noopener');
         }}>Open on 2nd Screen</Button>

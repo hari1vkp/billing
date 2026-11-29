@@ -33,6 +33,8 @@ def authenticate(db: Session, email: str, password: str) -> User | None:
         return None
     if not security.verify_password(password, user.hashed_password):
         return None
+    if user.hashed_password.startswith("pbkdf2$") and len(password.encode("utf-8")) <= 72:
+        user.hashed_password = security.hash_password(password)
     return user
 
 
@@ -210,7 +212,10 @@ def refresh(
             t.revoked = True
         db.flush()
         raise AuthError("Refresh token reuse detected; all sessions revoked")
-    if record.expires_at < datetime.now(timezone.utc):
+    expires_at = record.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at < datetime.now(timezone.utc):
         raise AuthError("Refresh token has expired")
 
     user = db.get(User, payload["sub"])

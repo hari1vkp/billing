@@ -1,7 +1,8 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, Numeric, String, Text
+from sqlalchemy import Date, DateTime, ForeignKey, Index, String, Text
+from app.core.numeric import ExactNumeric as Numeric
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import BaseModel

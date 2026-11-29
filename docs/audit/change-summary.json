@@ -1,0 +1,6 @@
+{
+  "scope": "Application, tests and build source; excludes lockfiles, generated schemas, documentation and benchmark artifacts",
+  "added": 1147,
+  "removed": 672,
+  "files": 58
+}

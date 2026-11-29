@@ -22,11 +22,7 @@ import {
   ApiError,
   api,
   downloadFile,
-  getRefreshToken,
-  getToken,
-  setTokenResponse,
 } from '../api/client';
-import { getBackendUrl, isTauri } from '../tauri';
 import { useAuth } from '../context/AuthContext';
 import { Badge, Button, Checkbox, Field, Input, Loader, Select, useToast } from '../components/UI';
 import type {
@@ -43,65 +39,7 @@ import type {
 /* Multipart helper — same auth/base rules as the shared api client.   */
 /* ------------------------------------------------------------------ */
 
-const DEFAULT_TAURI_BASE = 'http://127.0.0.1:8000/api/v1';
-let apiBasePromise: Promise<string> | null = null;
-
-function apiBase(): Promise<string> {
-  if (!isTauri()) return Promise.resolve('/api/v1');
-  if (apiBasePromise === null) {
-    apiBasePromise = getBackendUrl().catch(() => DEFAULT_TAURI_BASE);
-  }
-  return apiBasePromise;
-}
-
-async function multipartPost<T>(path: string, file: File): Promise<T> {
-  const base = await apiBase();
-  const form = new FormData();
-  form.append('file', file);
-
-  const send = () => {
-    const token = getToken();
-    return fetch(`${base}${path}`, {
-      method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: form,
-    });
-  };
-
-  let response = await send();
-  if (response.status === 401) {
-    const refreshToken = getRefreshToken();
-    if (refreshToken) {
-      try {
-        const refresh = await fetch(`${base}/auth/refresh`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refresh_token: refreshToken }),
-        });
-        if (refresh.ok) {
-          setTokenResponse(await refresh.json());
-          response = await send();
-        }
-      } catch {
-        // Keep the original 401 response below.
-      }
-    }
-  }
-
-  if (!response.ok) {
-    let message = `Something went wrong (${response.status})`;
-    try {
-      const data = (await response.json()) as { detail?: unknown };
-      if (typeof data.detail === 'string') message = data.detail;
-    } catch {
-      // Keep the generic message.
-    }
-    throw new ApiError(message, response.status);
-  }
-
-  const text = await response.text();
-  return (text ? JSON.parse(text) : undefined) as T;
-}
+const multipartPost = <T,>(path: string, file: File) => api.upload<T>(path, file);
 
 function errorText(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback;

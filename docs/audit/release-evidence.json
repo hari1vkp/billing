@@ -1,0 +1,37 @@
+{
+  "platform": "Linux x86_64 / Zorin OS 18.1 (Ubuntu 24.04 base)",
+  "package": "target/release/bundle/deb/BillFlow_1.0.0_amd64.deb",
+  "bytes": 68125416,
+  "sha256": "e41461bc5279e9d96071aa62e729e2ebdca8704c20ce5954dfb4842ed8ecd673",
+  "package_metadata": [
+    "Installed-Size: 147130",
+    "Depends: libwebkit2gtk-4.1-0, libgtk-3-0, cups-client, libwebkit2gtk-4.1-0, libgtk-3-0"
+  ],
+  "native_release_build": "npm run tauri:build -- --bundles deb: passed",
+  "source_backend_tests": {
+    "passed": 117,
+    "seconds": 33.212
+  },
+  "extracted_package_backend_offline_tests": {
+    "passed": 8,
+    "seconds": 29.448,
+    "guard": "LD_PRELOAD offline_guard.c; loopback allowed; external libc connect and getaddrinfo denied; guard self-check passed"
+  },
+  "rust_shared_tests": {
+    "unit_passed": 12,
+    "integration_passed": 3
+  },
+  "frontend_build": "TypeScript + Vite passed; no chunk size warning",
+  "initial_static_js_bytes": 352715,
+  "format_and_syntax_checks": "git diff --check; rustfmt on changed native files; Python AST parse; bash -n linux-app/build.sh: passed",
+  "existing_user_data": "Original legacy file unchanged. Preview validated 7 invoices / 12 items / 6 payments. No desktop database activated by this audit.",
+  "not_verified": [
+    "Windows native build / installer execution",
+    "Graphical offline first launch / native dialogs / secondary window",
+    "Physical printing and printer timings",
+    "Package-manager install/uninstall/update data retention",
+    "Whole desktop process-tree RAM/CPU and cold launch-to-interactive",
+    "Physical reboot / power interruption / mid-transaction forced termination",
+    "AppImage build"
+  ]
+}

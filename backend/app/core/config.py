@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     APP_NAME: str = "BillFlow"
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = True
+    DESKTOP_MODE: bool = False
+    DESKTOP_TOKEN: str = ""
+    DESKTOP_DATA_DIR: str = ""
     API_PREFIX: str = "/api/v1"
 
     # Database

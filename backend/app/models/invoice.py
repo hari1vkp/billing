@@ -1,17 +1,8 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import (
-    Boolean,
-    Date,
-    DateTime,
-    Enum,
-    ForeignKey,
-    Numeric,
-    String,
-    Text,
-    UniqueConstraint,
-)
+from sqlalchemy import Boolean, Date, DateTime, Enum, ForeignKey, Index, String, Text, UniqueConstraint
+from app.core.numeric import ExactNumeric as Numeric
 from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
 
 from app.models.base import BaseModel
@@ -109,6 +100,7 @@ class Invoice(BaseModel):
     )
 
     __table_args__ = (
+        Index("ix_invoice_business_date", "business_id", "issue_date", "created_at"),
         # Invoice numbers are unique within a business (enforced at DB level).
         UniqueConstraint(
             "business_id", "invoice_number", name="uq_business_invoice_number"

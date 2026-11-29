@@ -1,5 +1,7 @@
 # BillFlow audit and desktop conversion proposal
 
+Historical pre-implementation snapshot. See [implementation results](IMPLEMENTATION.md) for the approved conversion and current verification status.
+
 Date: 2026-11-29. Status: **pre-implementation review / architectural approval required**.
 
 This is the audit and proposal milestone, not a completed conversion. No application source, production database, dependency manifest, historical migration, or feature has been changed. The original worktree was clean. The repository contains 351 tracked files; `repository-inventory.json` indexes 268 tracked text source/config/documentation files with Python imports, symbols and API decorators, TypeScript imports and Rust symbols. Binary assets and lockfiles were inventoried as paths, not interpreted as source. Source review and automated checks do not prove every UI workflow works.

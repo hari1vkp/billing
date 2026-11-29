@@ -1,0 +1,23 @@
+{
+  "scope": "Linux packaged sidecar only; first fresh-data launch then two restarts. Warm filesystem cache, no GUI, no OS cold-cache reset; one-second CPU samples.",
+  "samples": [
+    {
+      "launch": 1,
+      "ready_ms": 1901.2186950021714,
+      "idle_rss_kib": 128976,
+      "idle_cpu_percent_one_second": 0.0
+    },
+    {
+      "launch": 2,
+      "ready_ms": 1716.0709809977561,
+      "idle_rss_kib": 128016,
+      "idle_cpu_percent_one_second": 0.0
+    },
+    {
+      "launch": 3,
+      "ready_ms": 1655.9980800011544,
+      "idle_rss_kib": 128076,
+      "idle_cpu_percent_one_second": 0.0
+    }
+  ]
+}

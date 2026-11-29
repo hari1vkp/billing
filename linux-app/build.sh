@@ -9,7 +9,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 DIST_DIR="$SCRIPT_DIR/packaging/dist"
-BUNDLE_DIR="$ROOT_DIR/src-tauri/target/release/bundle"
+BUNDLE_DIR="$ROOT_DIR/target/release/bundle"
 DESKTOP_SRC="$SCRIPT_DIR/packaging/BillFlow.desktop"
 ICON_SRC="$ROOT_DIR/assets/icon.png"
 
@@ -44,10 +44,10 @@ fi
 
 # --- build -----------------------------------------------------------------
 echo "==> Installing frontend dependencies (npm install)"
-( cd "$ROOT_DIR" && npm install )
+( cd "$ROOT_DIR" && npm ci && npm --prefix frontend ci )
 
 echo "==> Building Tauri app (npm run tauri:build)"
-( cd "$ROOT_DIR" && npm run tauri:build )
+( cd "$ROOT_DIR" && npm run tauri:build -- --bundles deb,appimage )
 
 # --- stage outputs ----------------------------------------------------------
 echo "==> Staging artifacts into $DIST_DIR"
@@ -72,7 +72,7 @@ fi
 
 # Keep the freedesktop launcher and icon alongside the packages for anyone who
 # wants a manual desktop-menu entry. BillFlow.desktop remains desktop-file-validate
-# compliant (Exec=billflow, Icon=billflow).
+# compliant (Exec=billflow-tauri, Icon=billflow).
 cp "$DESKTOP_SRC" "$DIST_DIR/BillFlow.desktop"
 cp "$ICON_SRC" "$DIST_DIR/billflow.png"
 

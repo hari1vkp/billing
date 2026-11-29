@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Eye, Info, Printer, Search, Trash2 } from 'lucide-react';
-import { api, getToken } from '../api/client';
+import { api, fetchWithAuth } from '../api/client';
 import {
   Button,
   Card,
@@ -12,7 +12,7 @@ import {
   Pagination,
   useToast,
 } from '../components/UI';
-import { getBackendUrl, isTauri, printFile, saveExportBytes } from '../tauri';
+import { isTauri, printFile, saveExportBytes } from '../tauri';
 import type {
   BarcodeStickerPayload,
   BarcodeStickerPreviewResponse,
@@ -40,7 +40,6 @@ const PRESET_DIMENSIONS: Record<Exclude<StickerSize, 'custom'>, { width: number;
   xl: { width: 100, height: 50 },
 };
 
-const DEFAULT_PDF_BASE = 'http://127.0.0.1:8000/api/v1';
 
 function clampQuantity(raw: string | number | undefined | null): number {
   const value = Math.floor(Number(raw));
@@ -251,16 +250,8 @@ export function BarcodeStickerStudio({ embedded = false }: { embedded?: boolean 
     setPrinting(true);
     try {
       // The generic API client parses JSON, so PDF bytes need an authenticated fetch.
-      const base = isTauri()
-        ? await getBackendUrl().catch(() => DEFAULT_PDF_BASE)
-        : '/api/v1';
-      const token = getToken();
-      const response = await fetch(`${base}/barcode-stickers/pdf`, {
+      const response = await fetchWithAuth('/barcode-stickers/pdf', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
         body: JSON.stringify(buildPayload()),
       });
       if (!response.ok) {

@@ -111,9 +111,9 @@ def generate_invoice_pdf(
     header = Table(
         [
             [
-                Paragraph(business.name, st["title"]),
+                Paragraph(escape(business.name), st["title"]),
                 Paragraph(
-                    f"<b>{title}</b><br/>{invoice.invoice_number}",
+                    f"<b>{title}</b><br/>{escape(invoice.invoice_number)}",
                     ParagraphStyle("inv", parent=st["right"], fontSize=13,
                                    fontName="Helvetica-Bold", textColor=NAVY),
                 ),
@@ -121,12 +121,12 @@ def generate_invoice_pdf(
             [
                 Paragraph(
                     "<br/>".join(
-                        p for p in [
+                        escape(p) for p in [
                             business.address,
                             " ".join(filter(None, [business.city, business.state, business.pincode])),
                             f"Phone: {business.phone}" if business.phone else "",
                             f"Email: {business.email}" if business.email else "",
-                            f"GSTIN: {escape(supplier_gstin)}" if supplier_gstin else "",
+                            f"GSTIN: {supplier_gstin}" if supplier_gstin else "",
                             f"UPI: {business.upi_id}" if business.upi_id else "",
                         ] if p
                     ),
@@ -159,22 +159,22 @@ def generate_invoice_pdf(
             Paragraph("<b>PAYMENT SUMMARY</b>", st["h"]),
         ], [
             Paragraph(
-                f"<b>{customer.name}</b><br/>"
+                f"<b>{escape(customer.name)}</b><br/>"
                 + "<br/>".join(
-                    p for p in [
+                    escape(p) for p in [
                         customer.address,
                         " ".join(filter(None, [customer.city, customer.state, customer.pincode])),
                         f"Phone: {customer.phone}" if customer.phone else "",
                         f"Email: {customer.email}" if customer.email else "",
-                        f"GSTIN: {escape(customer_gstin)}" if customer_gstin else "",
+                        f"GSTIN: {customer_gstin}" if customer_gstin else "",
                     ] if p
                 ),
                 st["body"],
             ),
             Paragraph(
-                f"Total: <b>{business.currency} {float(invoice.total_amount):,.2f}</b><br/>"
-                f"Paid: {business.currency} {float(invoice.paid_amount):,.2f}<br/>"
-                f"Balance due: <b>{business.currency} {invoice.balance_amount:,.2f}</b>",
+                f"Total: <b>{escape(business.currency)} {float(invoice.total_amount):,.2f}</b><br/>"
+                f"Paid: {escape(business.currency)} {float(invoice.paid_amount):,.2f}<br/>"
+                f"Balance due: <b>{escape(business.currency)} {invoice.balance_amount:,.2f}</b>",
                 st["body"],
             ),
         ]],
@@ -199,7 +199,7 @@ def generate_invoice_pdf(
         ink = "#19171c" if partial else "#ffffff"
         balance_badge = Paragraph(
             f'<font backColor="{fill}" color="{ink}"><b> {label} </b></font>'
-            f' &nbsp; <b>Balance Due: {business.currency} {invoice.balance_amount:,.2f}</b>',
+            f' &nbsp; <b>Balance Due: {escape(business.currency)} {invoice.balance_amount:,.2f}</b>',
             st["body"],
         )
         story += [balance_badge, Spacer(1, 8)]
@@ -218,7 +218,7 @@ def generate_invoice_pdf(
         data.append([
             str(idx),
             Paragraph(
-                f"{item.description}"
+                f"{escape(item.description)}"
                 + (f"<br/><font size=7 color='#475569'>HSN/SAC: {escape(item.hsn_code)}</font>"
                    if registered and item.hsn_code
                    else ""),
@@ -250,16 +250,16 @@ def generate_invoice_pdf(
     # ---- Totals -----------------------------------------------------------
     tot = [
         [Paragraph("Subtotal", st["total_label"]),
-         Paragraph(f"{business.currency} {float(invoice.subtotal):,.2f}", st["total_value"])],
+         Paragraph(f"{escape(business.currency)} {float(invoice.subtotal):,.2f}", st["total_value"])],
         [Paragraph("Item discounts", st["total_label"]),
-         Paragraph(f"- {business.currency} {float(invoice.discount_amount):,.2f}", st["total_value"])],
+         Paragraph(f"- {escape(business.currency)} {float(invoice.discount_amount):,.2f}", st["total_value"])],
     ]
     if show_tax:
         tot.extend([
             [Paragraph("Taxable amount", st["total_label"]),
-             Paragraph(f"{business.currency} {float(invoice.taxable_amount):,.2f}", st["total_value"])],
+             Paragraph(f"{escape(business.currency)} {float(invoice.taxable_amount):,.2f}", st["total_value"])],
             [Paragraph("GST (total)", st["total_label"]),
-             Paragraph(f"{business.currency} {float(invoice.tax_amount):,.2f}", st["total_value"])],
+             Paragraph(f"{escape(business.currency)} {float(invoice.tax_amount):,.2f}", st["total_value"])],
         ])
     totals_table = Table(tot, colWidths=[width * 0.55, width * 0.45])
     totals_table.setStyle(TableStyle([
@@ -272,7 +272,7 @@ def generate_invoice_pdf(
     grand = Table(
         [[
             Paragraph("TOTAL PAYABLE", st["grand"]),
-            Paragraph(f"{business.currency} {float(invoice.total_amount):,.2f}", st["grand"]),
+            Paragraph(f"{escape(business.currency)} {float(invoice.total_amount):,.2f}", st["grand"]),
         ]],
         colWidths=[width * 0.55, width * 0.45],
     )
@@ -292,7 +292,7 @@ def generate_invoice_pdf(
     story += [totals_block, Spacer(1, 10)]
 
     if invoice.notes:
-        story += [Paragraph(f"<b>Notes:</b> {invoice.notes}", st["small"]), Spacer(1, 6)]
+        story += [Paragraph(f"<b>Notes:</b> {escape(invoice.notes)}", st["small"]), Spacer(1, 6)]
 
     # ---- UPI payment block ------------------------------------------------
     if business.upi_id and has_balance:
@@ -303,10 +303,10 @@ def generate_invoice_pdf(
             [[
                 qr_img,
                 Paragraph(
-                    f"<b>Scan &amp; pay {business.currency} {float(invoice.balance_amount):,.2f}</b><br/>"
-                    f"UPI ID: <b>{business.upi_id}</b><br/>"
-                    f"Name: {business.upi_name or business.name}<br/>"
-                    f"Ref: {invoice.invoice_number}<br/><br/>"
+                    f"<b>Scan &amp; pay {escape(business.currency)} {float(invoice.balance_amount):,.2f}</b><br/>"
+                    f"UPI ID: <b>{escape(business.upi_id)}</b><br/>"
+                    f"Name: {escape(business.upi_name or business.name)}<br/>"
+                    f"Ref: {escape(invoice.invoice_number)}<br/><br/>"
                     f"<font size=7>Scan with any UPI app (GPay, PhonePe, Paytm, BHIM...). "
                     f"Share the UTR reference with us to confirm.</font>",
                     st["body"],
@@ -340,7 +340,7 @@ def generate_invoice_pdf(
                 str(p.payment_date or p.created_at.date()),
                 {"cash": "Cash", "upi": "UPI QR"}.get(p.method, p.method.replace("_", " ").title()),
                 p.reference or "-",
-                f"{business.currency} {float(p.amount):,.2f}",
+                f"{escape(business.currency)} {float(p.amount):,.2f}",
             ])
         pt = Table(prows, colWidths=[width * x for x in (0.2, 0.2, 0.35, 0.25)])
         pt.setStyle(TableStyle([
@@ -356,17 +356,16 @@ def generate_invoice_pdf(
         for payment in confirmed_payments:
             change = (payment.extra_data or {}).get("change_given", 0)
             if change and payment.method == "cash":
-                story += [Paragraph(f"Change given: {business.currency} {change:,.2f}", st["body"]), Spacer(1, 5)]
+                story += [Paragraph(f"Change given: {escape(business.currency)} {change:,.2f}", st["body"]), Spacer(1, 5)]
 
     story += [
         HRFlowable(width="100%", thickness=0.6, color=BORDER),
         Spacer(1, 4),
         Paragraph(
-            business.invoice_footer
-            or "Thank you for your business! Payment due within the agreed terms.",
+            escape(business.invoice_footer or "Thank you for your business! Payment due within the agreed terms."),
             st["center"],
         ),
-        Paragraph(f"Generated by {business.name} · {date.today()}", st["center"]),
+        Paragraph(f"Generated by {escape(business.name)} · {date.today()}", st["center"]),
     ]
 
     doc.build(story)

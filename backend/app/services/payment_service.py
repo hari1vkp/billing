@@ -72,7 +72,7 @@ def adjust_stock_for_invoice(
         if product and product.track_inventory and not product.is_service:
             before = float(product.stock)
             change = -float(item.quantity)
-            after = max(before + change, 0.0)
+            after = before + change
             product.stock = after
             inventory_service.record_movement(
                 db,

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AdminLayout } from './components/Layout';
 import { StaffLayout } from './components/StaffLayout';
@@ -7,18 +7,18 @@ import { useAuth } from './context/AuthContext';
 import { Login } from './pages/Login';
 import { PublicPayment } from './pages/PublicPayment';
 import { CustomerDisplay } from './pages/CustomerDisplay';
-import { Dashboard } from './pages/Dashboard';
-import { Billing } from './pages/Billing';
-import { Inventory } from './pages/Inventory';
-import { Customers } from './pages/Customers';
-import { Payments } from './pages/Payments';
-import { Analytics } from './pages/Analytics';
-import { Staff } from './pages/Staff';
-import { Activity } from './pages/Activity';
-import { Settings } from './pages/Settings';
+const Dashboard = lazy(() => import('./pages/Dashboard').then(module => ({ default: module.Dashboard })));
+const Billing = lazy(() => import('./pages/Billing').then(module => ({ default: module.Billing })));
+const Inventory = lazy(() => import('./pages/Inventory').then(module => ({ default: module.Inventory })));
+const Customers = lazy(() => import('./pages/Customers').then(module => ({ default: module.Customers })));
+const Payments = lazy(() => import('./pages/Payments').then(module => ({ default: module.Payments })));
+const Analytics = lazy(() => import('./pages/Analytics').then(module => ({ default: module.Analytics })));
+const Staff = lazy(() => import('./pages/Staff').then(module => ({ default: module.Staff })));
+const Activity = lazy(() => import('./pages/Activity').then(module => ({ default: module.Activity })));
+const Settings = lazy(() => import('./pages/Settings').then(module => ({ default: module.Settings })));
 import { POS } from './pages/POS';
 import { StaffStock } from './pages/StaffStock';
-import { Suppliers } from './pages/Suppliers';
+const Suppliers = lazy(() => import('./pages/Suppliers').then(module => ({ default: module.Suppliers })));
 import { Register } from './onboarding/Register';
 import { Setup } from './onboarding/Setup';
 import { Welcome } from './onboarding/Welcome';
@@ -56,7 +56,7 @@ function RoleRedirect() {
 
 export default function App() {
   return (
-    <Routes>
+    <Suspense fallback={<FullPageLoader />}><Routes>
       {/* Public */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
@@ -109,6 +109,6 @@ export default function App() {
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    </Routes></Suspense>
   );
 }

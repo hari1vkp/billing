@@ -1,49 +1,38 @@
-# BillFlow for Linux
+# Linux desktop build
 
-The primary application is the web app — see the [root README](../README.md).
-This folder builds the optional Tauri 2 desktop app: a thin Rust shell around the **existing React
-frontend** (`frontend/`, reused unchanged). Tauri uses the system WebKit2GTK
-WebView, so no Chromium/Node/Python runtime is bundled or needed at run time.
+BillFlow starts its bundled local API automatically. End users need no Python,
+Node, PostgreSQL, terminal, or manually managed service.
 
-## Prerequisites
+Build prerequisites on Ubuntu/Zorin (build on the oldest supported distribution):
 
-- Node.js LTS + npm, and the Rust stable toolchain (`rustup` + `cargo`)
-- Linux WebView build dependencies: WebKit2GTK 4.1 and GTK3 development libraries
-
-On Debian/Ubuntu (installation may need root; the build does not):
-
-```bash
-sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
-  librsvg2-dev build-essential pkg-config curl wget file
+```sh
+sudo apt-get install pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libdbus-1-dev tesseract-ocr poppler-utils
+python3 -m venv backend/.venv
+backend/.venv/bin/pip install -r backend/requirements-desktop-build.txt
+npm ci
+npm --prefix frontend ci
+npm run tauri:build -- --bundles deb
 ```
 
-Fedora: `webkit2gtk4.1-devel gtk3-devel libappindicator-gtk3-devel librsvg2-devel`
-Arch: `webkit2gtk-4.1 gtk3 libayatana-appindicator librsvg`
+The package is `target/release/bundle/deb/BillFlow_1.0.0_amd64.deb`.
+Install it using your system's package installer. GTK/WebKit and cups-client
+must be present; a fully disconnected clean machine needs those distribution
+packages available locally too. A deb alone does not contain the OS webview.
 
-## Build
+`bash linux-app/build.sh` also requests AppImage packaging and stages artifacts
+in `linux-app/packaging/dist/`. That target downloads Tauri's packaging tools
+at build time. AppImage compatibility must be checked on each supported distro.
 
-From the repository root:
+User records live in `$XDG_DATA_HOME/billflow` or `~/.local/share/billflow`,
+with the active database named `desktop.sqlite3`. Install/update packages do
+not contain or replace that directory. The former `billflow.sqlite3` native
+prototype database is read only for a reconciled first-launch copy, and preserved.
+If the new store already exists, the old one is never merged into it.
 
-```bash
-npm install
-npm run tauri:build
-```
+Use Settings → Local backups to save/restore the active data store and held
+bills/preferences. A before-restore recovery snapshot is kept in the data
+folder's `backups` directory. Backups are unencrypted financial data: store
+them on a drive/account you control. Never copy only a live SQLite main file.
 
-Or run `./build.sh` from this directory — it checks prerequisites, runs both
-commands and stages the result. No sudo is needed.
-
-## Outputs
-
-Tauri writes bundles to `src-tauri/target/release/bundle/` (`appimage/` and
-`deb/`). `build.sh` copies the produced `.AppImage` and `.deb` into
-`linux-app/packaging/dist/`, together with the freedesktop launcher
-(`BillFlow.desktop`) and icon (`billflow.png`) for optional manual installation.
-
-During development use `npm run tauri:dev` from the repository root.
-
-## Data locations
-
-- Local SQLite (offline/native operations): `~/.local/share/billflow/billflow.sqlite3`
-- Backend URL setting: `~/.local/share/billflow/settings.json`
-
-See [packaging/README.md](packaging/README.md) for details.
+See [desktop verification](../docs/audit/IMPLEMENTATION.md) for measured results
+and unverified release gates, including real printer and GUI installation tests.

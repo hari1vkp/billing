@@ -15,9 +15,7 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { workspace = true }
 serde_json = "1"
-billflow-shared = { path = "../shared" }
 tauri-plugin-dialog = "2"
-tauri-plugin-shell = "2"
 
 [features]
 # This crate does not use the default Tauri feature set; no extra features.

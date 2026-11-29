@@ -1,44 +1,30 @@
-# BillFlow — Tauri 2 layer
+# Tauri desktop shell
 
-This crate is the thin native shell around the existing React frontend. It does
-not contain business logic: persistence, migrations, repositories, billing math
-and demo data all come from the `billflow-shared` crate. The FastAPI backend
-remains the central data service; the local SQLite file is used for offline /
-native features and backups.
+The shell uses the existing React frontend and one managed Python API process.
+Production services and SQLAlchemy models remain in `backend/`; the native
+shell no longer initializes, seeds, imports into or backs up a separate Rust DB.
+The isolated `shared/` library remains for the excluded egui prototype/tests.
+The backend copies a recognized legacy local store on first launch when the new
+store is absent, preserving IDs, account access and stored financial values.
+The source is never rewritten; unsupported conversions stop before activation.
 
-`settings.json` (backend URL) and the SQLite file live in the shared app data
-directory reported by `billflow-shared::db::app_data_dir()` (for example
-`~/.local/share/billflow` on Linux). The backend URL is cached in Rust state and
-persisted on change; DB credentials are never exposed to the frontend.
+`services/backend.rs` starts the packaged onedir runtime under resources/backend,
+reads a private ready handshake (random loopback port/token), and owns stdin.
+Closing the app closes stdin; even an unexpected parent exit requests backend
+shutdown. Startup failures display a dialog and write backend.log in app data.
+Debug builds use backend/.venv or BILLFLOW_PYTHON; release builds use bundled Python.
 
-## Commands
+Native commands: app_info, get_backend_connection, save_export_bytes, print_file,
+open_customer_display. Backend connection credentials stay in frontend memory,
+not browser storage. Exports use a native save dialog and atomic file replacement;
+printing is restricted to PDFs exported during this run. Linux uses CUPS `lp`;
+Windows uses the installed PDF handler's Print verb. Physical printer testing
+is still required. The same-machine display opens another Tauri window and uses
+BroadcastChannel; phone/tablet pairing remains a hosted workspace capability.
 
-Registered in `src/lib.rs` under these exact invoke names:
+Backups/restores are owner-authenticated private API operations, with integrity,
+schema/version checks, staged upload and recovery copy. Restoring rotates the
+signing key, clears refresh tokens and reloads the UI after restoring preferences.
 
-| Invoke name | Rust signature | Purpose |
-| --- | --- | --- |
-| `app_info` | `() -> AppInfo` | Version, data dir, DB path and platform |
-| `get_backend_url` | `() -> String` | Persisted FastAPI base URL (default `http://127.0.0.1:8000/api/v1`) |
-| `set_backend_url` | `(String) -> Result<(), String>` | Validate (http/https), trim trailing `/`, persist |
-| `backup_database` | `(Option<String>) -> Result<String, String>` | `Database::backup`; default `<data_dir>/backups/billflow-<timestamp>.sqlite3` |
-| `restore_database` | `(String) -> Result<(), String>` | `Database::restore` |
-| `save_export_bytes` | `(String, Vec<u8>) -> Result<String, String>` | Native save dialog + `std::fs` write; returns full path or `Err("Cancelled")` |
-| `print_file` | `(String) -> Result<(), String>` | Linux `xdg-open`/`gio open`, Windows `powershell -Verb Print` |
-| `local_db_status` | `() -> LocalDbStatus` | `{ exists, path, tables }` for the local SQLite DB |
-
-## Layout
-
-- `src/lib.rs` — builder, plugins, setup (DB migrate/bootstrap/seed via shared crate), command registration.
-- `src/main.rs` — delegates to `billflow_tauri_lib::run()`.
-- `src/commands/` — one module per command group.
-- `src/database/mod.rs` — `AppState`, global handle and DB init helper.
-- `src/services/config.rs` — `settings.json` load/save and URL validation.
-- `src/models/mod.rs` — serializable `AppInfo` / `LocalDbStatus` payloads.
-- `capabilities/default.json` — minimal permissions (`core:default`, `dialog:allow-save`, `shell:allow-open`); no broad filesystem scope.
-- `icons/` — generated from `assets/icon.png`.
-
-## Build
-
-From `frontend/` run `npm run tauri:dev` or `npm run tauri:build`. The config
-expects the Vite dev server at `http://localhost:5173` and the production bundle
-at `../frontend/dist`.
+See ../linux-app/README.md and ../windows-app/README.md for build requirements.
+Cargo outputs are in the workspace root `target/`, not `src-tauri/target/`.

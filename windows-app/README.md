@@ -1,43 +1,37 @@
-# BillFlow for Windows
+# Windows desktop build
 
-The primary application is the web app — see the [root README](../README.md).
-This folder builds the optional Tauri 2 desktop app: a thin Rust shell around the **existing React
-frontend** (`frontend/`, reused unchanged). Tauri uses the system WebView2
-control, so no Chromium/Node/Python runtime is bundled or installed.
-
-## Prerequisites
-
-- Windows 10 or 11 (64-bit) with the WebView2 Runtime (bundled in Windows 11;
-  install the Evergreen runtime on Windows 10 if missing)
-- Node.js LTS + npm, and the Rust stable toolchain via
-  [rustup](https://rustup.rs/) with the Visual Studio "C++ build tools" workload
-  (MSVC linker)
-
-No administrator rights are needed to build or package.
-
-## Build
-
-From a terminal at the repository root:
+Build on Windows with Rust/MSVC, Node/npm and Python 3.12. End users do not need
+them: Tauri launches the packaged local Python API automatically.
 
 ```powershell
-npm install
-npm run tauri:build
+py -3.12 -m venv backend/.venv
+backend/.venv/Scripts/python.exe -m pip install -r backend/requirements-desktop-build.txt
+npm ci
+npm --prefix frontend ci
+$env:BILLFLOW_OCR_DIR = 'C:\build-tools\ocr'
+$env:BILLFLOW_TESSDATA_DIR = 'C:\build-tools\ocr\tessdata'
+$env:BILLFLOW_OCR_LICENSE_DIR = 'C:\build-tools\licenses'
+npm run tauri:build -- --bundles nsis,msi
 ```
 
-Or run `.\build.ps1` from PowerShell in this directory — it checks prerequisites,
-runs both commands and stages the result.
+Supply compatible Windows `tesseract.exe`, `pdftotext.exe`, their runtime DLLs,
+English language data and redistributable license texts in those directories.
+Use the tools' official distribution/license terms; Linux executables cannot
+be used in a Windows build. The build fails if executable/language resources
+are missing. Include license texts at `<license-dir>/<package>/copyright` for
+`tesseract-ocr`, `poppler-utils` and `tesseract-ocr-eng`.
 
-## Outputs
+Installers are in `target/release/bundle/{nsis,msi}`. The configuration embeds
+the WebView2 offline installer; build-time downloads are expected, while a
+finished install must work without internet. This runtime adds installer size.
+`windows-app/build.ps1` stages outputs to `windows-app/packaging/dist`.
 
-Tauri writes bundles to `src-tauri\target\release\bundle\` (`nsis\` and `msi\`).
-`build.ps1` copies the NSIS `.exe` installer and/or `.msi` into
-`windows-app\packaging\dist\`. The NSIS installer is per-user and needs no admin.
+User data is stored in `%APPDATA%\BillFlow\desktop.sqlite3`, outside installation
+files, with a per-install signing key. Updates retain it. The old prototype
+`billflow.sqlite3` is preserved and copied on first launch only when the new store
+is absent, after validating all IDs/counts/financial values. Use Settings → Local backups;
+restoring requires signing in with the restored owner's credentials.
 
-During development use `npm run tauri:dev` from the repository root.
-
-## Data locations
-
-- Local SQLite (offline/native operations): `%APPDATA%\BillFlow\billflow.sqlite3`
-- Backend URL setting: `%APPDATA%\BillFlow\settings.json`
-
-See [packaging/README.md](packaging/README.md) for details.
+Windows packages have not been built/executed on the Linux audit host. Validate
+fresh offline installation, native dialogs/printing, uninstall and update data
+retention on Windows before distributing a release.

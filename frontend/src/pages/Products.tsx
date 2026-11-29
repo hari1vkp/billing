@@ -213,7 +213,7 @@ function ProductForm({
         </div>
         <div className="form-grid form-grid--2">
           <Field label="Opening stock">
-            <Input type="number" min="0" step="0.01" disabled={Boolean(form.is_service)}
+            <Input type="number" min={initial ? undefined : '0'} step="0.01" disabled={Boolean(form.is_service)}
               value={form.stock ?? 0} onChange={(e) => set('stock', e.target.value)} />
           </Field>
           <Field label="Low stock threshold">

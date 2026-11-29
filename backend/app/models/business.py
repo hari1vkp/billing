@@ -1,4 +1,5 @@
-from sqlalchemy import Boolean, Integer, Numeric, String, Text, false
+from sqlalchemy import Boolean, Integer, String, Text, false
+from app.core.numeric import ExactNumeric as Numeric
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import BaseModel

@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from sqlalchemy import Date, cast, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.product import Product
@@ -84,14 +84,14 @@ def adjust_stock(
     product = db.execute(
         select(Product).where(
             Product.id == data.product_id, Product.business_id == business_id
-        )
+        ).with_for_update()
     ).scalars().first()
     if not product:
         raise NotFoundError("Product not found")
 
     before = float(product.stock)
     after = before + quantity_change
-    if after < 0:
+    if after < 0 and quantity_change < 0:
         raise ValidationError("Stock cannot go below zero")
     product.stock = after
 
@@ -147,9 +147,9 @@ def list_movements(
     if reason:
         stmt = stmt.where(StockMovement.reason == reason.strip().lower())
     if from_date:
-        stmt = stmt.where(cast(StockMovement.created_at, Date) >= from_date)
+        stmt = stmt.where(func.date(StockMovement.created_at) >= from_date)
     if to_date:
-        stmt = stmt.where(cast(StockMovement.created_at, Date) <= to_date)
+        stmt = stmt.where(func.date(StockMovement.created_at) <= to_date)
 
     total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
     items = list(
