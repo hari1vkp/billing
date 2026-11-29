@@ -1,4 +1,4 @@
-import type { AuthUser } from '../types';
+import type { AuthUser, Business } from '../types';
 import type { GstSettings } from '../gst';
 
 export const regions = {
@@ -38,7 +38,7 @@ interface SetupDetails {
   language: string;
   taxId: string;
   gst?: GstSettings;
-  logo: string;
+  logo?: string; // Legacy local logo, imported into the business profile on sign-in.
 }
 
 export interface OnboardingState {
@@ -70,6 +70,19 @@ export function saveOnboarding(id: string, state: OnboardingState) {
   } catch {
     // The current session still works if storage is blocked or full.
   }
+}
+
+export async function migrateOnboardingLogo(
+  id: string,
+  business: Business,
+  saveLogo: (logo: string) => Promise<Business>,
+): Promise<Business> {
+  const state = readOnboarding(id);
+  if (!state?.finished || !state.details?.logo) return business;
+  const updated = business.logo_url ? business : await saveLogo(state.details.logo);
+  const { logo: _legacyLogo, ...details } = state.details;
+  saveOnboarding(id, { ...state, details });
+  return updated;
 }
 
 export function landingFor(user: AuthUser) {

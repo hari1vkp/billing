@@ -1,14 +1,16 @@
 import { useRef, useState } from 'react';
 import { ImagePlus, X } from 'lucide-react';
+import './onboarding.css';
 
 const imageTypes = ['image/png', 'image/jpeg', 'image/webp'];
 
 async function previewLogo(file: File) {
-  if (!imageTypes.includes(file.type) || file.size > 5 * 1024 * 1024) {
-    throw new Error('Choose a PNG, JPEG or WebP image under 5 MB.');
+  if (!imageTypes.includes(file.type) || file.size > 2 * 1024 * 1024) {
+    throw new Error('Choose a PNG, JPEG or WebP image under 2 MB.');
   }
   const image = await createImageBitmap(file);
   try {
+    if (image.width * image.height > 4_000_000) throw new Error('Choose an image with no more than 4 million pixels.');
     const scale = Math.min(1, 384 / Math.max(image.width, image.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(image.width * scale));
@@ -63,9 +65,9 @@ export function LogoUpload({ logo, onChange, onBusy, disabled }: {
             disabled={disabled} onClick={() => input.current?.click()}>
             {logo ? 'Replace logo' : 'Choose an image'}
           </button>
-          <p id="setup-logo-note" className="onb-hint">Or drop a PNG, JPEG or WebP here. Up to 5 MB.</p>
+          <p id="setup-logo-note" className="onb-hint">Or drop a PNG, JPEG or WebP here. Up to 2 MB.</p>
         </div>
-        <input type="file" hidden ref={input} accept={imageTypes.join(',')}
+        <input type="file" aria-label="Choose business logo" disabled={disabled} hidden ref={input} accept={imageTypes.join(',')}
           onChange={(event) => void select(event.target.files?.[0])} />
         {logo && <button type="button" className="icon-btn onb-upload__remove" aria-label="Remove logo"
           disabled={disabled} onClick={() => { setError(''); onChange(''); }}><X size={18} aria-hidden="true" /></button>}

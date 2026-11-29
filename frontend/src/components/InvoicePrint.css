@@ -18,10 +18,6 @@
 .invoice-print__preview { min-width: 0; min-height: 420px; max-height: 66vh; overflow: auto; padding: 18px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
 .invoice-print__paper { display: block; width: 100%; border: 0; background: white; box-shadow: 0 3px 16px #00000012; margin: 0 auto; }
 .invoice-print__paper--thermal { width: 80mm; max-width: none; }
-.invoice-logo-setting { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.invoice-logo-setting img { width: 96px; height: 58px; object-fit: contain; padding: 5px; background: white; border: 1px solid var(--border); border-radius: 6px; }
-.invoice-logo-setting__mark { width: 58px; height: 58px; display: grid; place-items: center; font-weight: 600; color: var(--primary); border: 1px solid var(--border); border-radius: 6px; }
-.invoice-logo-setting input { max-width: 100%; font-size: 12px; }
 .post-sale { display: flex; flex-direction: column; gap: 18px; }
 .post-sale__summary { padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .post-sale__summary > span { display: block; font-size: 12px; color: var(--muted); }

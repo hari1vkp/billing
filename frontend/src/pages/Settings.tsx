@@ -35,7 +35,7 @@ import {
 import type { AppUser, Business, BusinessUpdate, MessageResponse } from '../types';
 import { AICatalogue } from './AICatalogue';
 import { DesktopData } from '../components/DesktopData';
-import '../components/InvoicePrint.css';
+import { LogoUpload } from '../onboarding/LogoUpload';
 
 export function Settings() {
   const { user, business, setBusiness } = useAuth();
@@ -102,26 +102,6 @@ export function Settings() {
 
   function set(field: keyof BusinessUpdate, value: string | number | null) {
     setForm((prev) => ({ ...prev, [field]: value }));
-  }
-
-  async function chooseLogo(file?: File) {
-    if (!file) return;
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
-      toast.error('Choose a PNG, JPEG or WebP logo smaller than 2 MB.');
-      return;
-    }
-    setLogoLoading(true);
-    try {
-      const data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(new Error('Could not read this logo.'));
-        reader.readAsDataURL(file);
-      });
-      set('logo_url', data);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not read this logo.');
-    } finally { setLogoLoading(false); }
   }
 
   async function saveBusiness(event: FormEvent) {
@@ -236,18 +216,10 @@ export function Settings() {
               <CardHeader title="Business profile" subtitle="Details printed on your invoices"
                 action={business && <Badge>{isGstRegistered(business) ? 'GST registered' : 'Non-GST'}</Badge>} />
               <div className="form-stack">
-                <Field label="Business logo" hint="Printed on every invoice and receipt. PNG, JPEG or WebP, up to 2 MB. Saved locally with your business data.">
-                  <div className="invoice-logo-setting">
-                    {((form.logo_url === undefined ? business?.logo_url : form.logo_url) ?? '').startsWith('data:image/')
-                      ? <img src={(form.logo_url === undefined ? business?.logo_url : form.logo_url) ?? ''} alt="Business logo preview" />
-                      : <span className="invoice-logo-setting__mark">{initials(form.name || business?.name || 'Business')}</span>}
-                    <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose business logo"
-                      disabled={!isOwner || saving || logoLoading} onChange={event => { void chooseLogo(event.target.files?.[0]); event.target.value = ''; }} />
-                    {isOwner && (form.logo_url === undefined ? business?.logo_url : form.logo_url) &&
-                      <Button variant="ghost" size="sm" disabled={saving || logoLoading} onClick={() => set('logo_url', null)}>Remove logo</Button>}
-                  </div>
-                  <p className="muted small">Without a logo, invoices use a clean mark with your business initials.</p>
-                </Field>
+                <LogoUpload logo={(form.logo_url === undefined ? business?.logo_url : form.logo_url) ?? ''}
+                  onChange={logo => set('logo_url', logo || null)} onBusy={setLogoLoading}
+                  disabled={!isOwner || saving || logoLoading} />
+                <p className="muted small">Your saved logo is shared with Getting Started, invoices and receipts. Save changes to apply it.</p>
                 <div className="form-grid form-grid--2">
                   <Field label="Business name" required>
                     <Input required disabled={!isOwner} value={form.name ?? ''}

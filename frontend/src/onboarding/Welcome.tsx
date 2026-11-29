@@ -52,7 +52,7 @@ export function Welcome() {
 
   const gstRegistered = isGstRegistered(business);
   const inferred: Record<Task, boolean> = {
-    profile: Boolean(state.details?.logo || business?.address || business?.logo_url),
+    profile: Boolean(business?.address || business?.logo_url),
     payments: Boolean(business?.upi_id || (gstRegistered && business?.gstin)),
     client: hasCustomerOrItem,
     invoice: false,
@@ -78,7 +78,7 @@ export function Welcome() {
     <section className="onb-welcome" aria-labelledby="welcome-heading">
       <div className="onb-welcome__header">
         <div className="onb-welcome__headline">
-          {state.details?.logo && <img src={state.details.logo} alt="" />}
+          {business?.logo_url && <img src={business.logo_url} alt="Business logo" />}
           <div>
             <h2 id="welcome-heading">Hello, {userName}</h2>
             <p>Let’s set up <strong>{company}</strong>.</p>

@@ -1,8 +1,8 @@
 {
   "platform": "Linux x86_64 / Zorin OS 18.1 (Ubuntu 24.04 base)",
   "package": "target/release/bundle/deb/BillFlow_1.0.0_amd64.deb",
-  "bytes": 68158140,
-  "sha256": "d9c2d0603f4db402b56ca9edf2be69f6cffb02f27ad4469b1a92935c8a211598",
+  "bytes": 68154340,
+  "sha256": "655c4447512fb160b28fa6236084952beaa92bd6bfe640a0ccb0db58bdb73636",
   "package_metadata": [
     "Installed-Size: 147168",
     "Depends: libwebkit2gtk-4.1-0, libgtk-3-0, cups-client, libwebkit2gtk-4.1-0, libgtk-3-0"
@@ -22,7 +22,7 @@
     "integration_passed": 3
   },
   "frontend_build": "TypeScript + Vite passed; no chunk size warning",
-  "initial_static_js_bytes": 353190,
+  "initial_static_js_bytes": 353779,
   "format_and_syntax_checks": "git diff --check; rustfmt on changed native files; Python AST parse; bash -n linux-app/build.sh: passed",
   "existing_user_data": "Invoice/branding verification used isolated stores. Real customer records and the installed database were not modified by this change.",
   "not_verified": [
@@ -133,6 +133,25 @@
       "recovery_backup_created": true,
       "recovery_backup_integrity_check": "passed",
       "installed_binary_matches_tested_package": true
-    }
+    },
+    "evidence_package_sha256": "d9c2d0603f4db402b56ca9edf2be69f6cffb02f27ad4469b1a92935c8a211598"
+  },
+  "logo_sync": {
+    "regression_checks": "node scripts/test_onboarding_logo.cjs: passed",
+    "frontend_and_deb_build": "passed",
+    "backend_branding_tests": {
+      "passed": 6,
+      "seconds": 1.155
+    },
+    "native_ui": {
+      "legacy_import": true,
+      "setup_removal_syncs_to_settings": true,
+      "settings_upload_syncs_to_welcome_and_setup": true,
+      "settings_removal_survives_reload": true,
+      "native_app": true,
+      "isolated_data": true
+    },
+    "backend": "Unchanged; earlier full-suite/package evidence retained under its original package hash",
+    "installation": "Awaiting administrator password to install the verified package"
   }
 }

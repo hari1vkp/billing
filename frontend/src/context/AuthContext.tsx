@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { landingFor, readOnboarding, saveOnboarding, type Region } from '../onboarding/state';
+import { landingFor, migrateOnboardingLogo, readOnboarding, saveOnboarding, type Region } from '../onboarding/state';
 import { useNavigate } from 'react-router-dom';
 import {
   api,
@@ -41,6 +41,15 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+async function loadBusiness(user: AuthUser): Promise<Business | null> {
+  const token = getToken();
+  const business = await api.get<Business>('/business').catch(() => null);
+  if (!business || user.role !== 'owner' || business.id !== user.business_id || token !== getToken()) return business;
+  // Keep the legacy copy if saving fails, so the next profile load can retry.
+  return migrateOnboardingLogo(user.id, business, logo_url => api.patch<Business>('/business', { logo_url }))
+    .catch(() => business);
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
@@ -49,10 +58,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshProfile = useCallback(async () => {
     if (!getToken()) return;
-    const [me, biz] = await Promise.all([
-      api.get<AuthUser>('/auth/me'),
-      api.get<Business>('/business').catch(() => null),
-    ]);
+    const me = await api.get<AuthUser>('/auth/me');
+    const biz = await loadBusiness(me);
     setUser({ ...me, business_name: me.business_name || biz?.name });
     if (biz) setBusiness(biz);
   }, []);
@@ -65,10 +72,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       try {
-        const [me, biz] = await Promise.all([
-          api.get<AuthUser>('/auth/me'),
-          api.get<Business>('/business').catch(() => null),
-        ]);
+        const me = await api.get<AuthUser>('/auth/me');
+        if (!active) return;
+        const biz = await loadBusiness(me);
         if (!active) return;
         setUser({ ...me, business_name: me.business_name || biz?.name });
         if (biz) setBusiness(biz);
@@ -91,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       saveOnboarding(data.user.id, { region, step: 1, done: {} });
     }
     setTokenResponse(data);
-    const biz = await api.get<Business>('/business').catch(() => null);
+    const biz = await loadBusiness(data.user);
     setBusiness(biz);
     setUser({ ...data.user, business_name: biz?.name ?? data.user.business_name });
     navigate(landingFor(data.user), { replace: true });

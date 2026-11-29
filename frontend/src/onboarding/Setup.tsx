@@ -38,6 +38,7 @@ export function Setup() {
   const previousStep = useRef(state.step);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [logo, setLogo] = useState<string | undefined>(() => state.finished || business?.logo_url ? undefined : state.details?.logo);
   const [error, setError] = useState('');
   const [validate, setValidate] = useState(false);
   const [validateGst, setValidateGst] = useState(false);
@@ -46,7 +47,7 @@ export function Setup() {
   const details: NonNullable<OnboardingState['details']> = state.details ?? {
     ...defaultsFor(state.region),
     name, slug: portalSlug(name) || defaultSlug, industry: '',
-    address: business?.address ?? '', taxId: '', logo: '',
+    address: business?.address ?? '', taxId: '',
     ...(state.finished && business ? { currency: business.currency } : {}),
   };
   const gst = details.gst ?? readGstSettings(business);
@@ -86,12 +87,11 @@ export function Setup() {
     if (taxErrors.gstin || taxErrors.type) return;
     setSaving(true);
     setError('');
-    const { gst: _gstDraft, ...detailsWithoutGst } = details;
+    const { gst: _gstDraft, logo: _legacyLogo, ...detailsWithoutGst } = details;
     const updatedDetails = {
       ...detailsWithoutGst,
       ...(skipOptional ? {
         taxId: '',
-        logo: readOnboarding(id)?.finished ? details.logo : '',
       } : {}),
     };
     try {
@@ -100,6 +100,7 @@ export function Setup() {
         ...(business?.legal_name === business?.name ? { legal_name: updatedDetails.name.trim() } : {}),
         address: updatedDetails.address.trim() || null,
         currency: updatedDetails.currency,
+        ...(!skipOptional && logo !== undefined ? { logo_url: logo || null } : {}),
         ...gstPayload(gst),
       });
       const finished: OnboardingState = { ...state, step: 1, details: updatedDetails, finished: true };
@@ -221,7 +222,10 @@ export function Setup() {
                     )}
                   </div>
                   <GstRegistration value={gst} onChange={(gst) => update({ gst })} showErrors={validateGst} disabled={saving} />
-                  <LogoUpload logo={details.logo} onChange={(logo) => update({ logo })} onBusy={setUploading} disabled={uploading || saving} />
+                  <LogoUpload logo={logo ?? business?.logo_url ?? ''} onChange={value => {
+                    setLogo(value);
+                    if (!state.finished) update({ logo: value });
+                  }} onBusy={setUploading} disabled={uploading || saving} />
                 </>
               )}
             </fieldset>
