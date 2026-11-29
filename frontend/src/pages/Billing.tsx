@@ -4,7 +4,7 @@ import {
   ArrowDownToLine,
   CheckCircle2,
   Copy,
-  Download,
+  Printer,
   ExternalLink,
   FileText,
   FilterX,
@@ -19,10 +19,11 @@ import {
   Wallet,
   XCircle,
 } from 'lucide-react';
-import { api, downloadFile } from '../api/client';
+import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { collectsGst, invoiceLabel, isGstRegistered } from '../gst';
 import { RecordPaymentModal } from '../components/RecordPaymentModal';
+import { InvoicePrint } from '../components/InvoicePrint';
 import { dueAmount, paymentStatusLabel, paymentStatusOf, paymentStatusTone } from '../components/credit';
 import '../components/Credit.css';
 import {
@@ -485,6 +486,7 @@ function InvoiceDetail({
   const [qr, setQr] = useState<QrResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [qrLoading, setQrLoading] = useState(false);
+  const [printOpen, setPrintOpen] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
   const [payForm, setPayForm] = useState({
@@ -582,9 +584,9 @@ function InvoiceDetail({
         width={620}
         footer={
           <div className="drawer-actions">
-            <Button variant="secondary" size="sm" icon={<Download size={15} />}
-              onClick={() => void downloadFile(`/invoices/${invoice.id}/pdf`, `${invoice.invoice_number}.pdf`)}>
-              PDF
+            <Button variant="secondary" size="sm" icon={<Printer size={15} />}
+              onClick={() => setPrintOpen(true)}>
+              Print / PDF
             </Button>
             <Button variant="secondary" size="sm" icon={<QrCode size={15} />} onClick={() => void generateQr()} loading={qrLoading}>
               QR code
@@ -732,6 +734,10 @@ function InvoiceDetail({
           )}
         </div>
       </Drawer>
+
+      <Modal open={printOpen} onClose={() => setPrintOpen(false)} title="Print invoice" subtitle={invoice.invoice_number} size="xl">
+        {printOpen && <InvoicePrint invoiceId={invoice.id} invoiceNumber={invoice.invoice_number} registered={registered} />}
+      </Modal>
 
       <Modal
         open={payOpen}

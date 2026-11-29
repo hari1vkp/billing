@@ -3,12 +3,14 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
+from sqlalchemy import select
 
 from app.core.database import get_db
 from app.core.deps import get_current_user
 from app.models.business import Business
 from app.models.customer import Customer
 from app.models.invoice import Invoice
+from app.models.product import Product
 from app.models.user import User
 from app.schemas.common import Paginated
 from app.schemas.invoice import (
@@ -22,6 +24,15 @@ from app.schemas.payment import PaymentOut
 from app.services import invoice_service, payment_service, pdf_service, upi_service
 
 router = APIRouter(prefix="/invoices", tags=["Invoices"])
+
+
+def _document_skus(db: Session, invoice: Invoice) -> dict[str, str]:
+    ids = {item.product_id for item in invoice.items if item.product_id}
+    if not ids:
+        return {}
+    return dict(db.execute(select(Product.id, Product.sku).where(
+        Product.business_id == invoice.business_id, Product.id.in_(ids), Product.sku.is_not(None),
+    )).all())
 
 
 def _enrich(db: Session, invoice: Invoice) -> InvoiceOut:
@@ -153,6 +164,8 @@ def download_pdf(
     invoice_id: str,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    template: pdf_service.InvoiceTemplate = "studio",
+    show_gst: bool = True,
 ):
     try:
         invoice = invoice_service.get_invoice(db, user.business_id, invoice_id)
@@ -161,13 +174,35 @@ def download_pdf(
     business = db.get(Business, user.business_id)
     customer = db.get(Customer, invoice.customer_id)
     payments = payment_service.get_payments_for_invoice(db, user.business_id, invoice_id)
-    pdf = pdf_service.generate_invoice_pdf(invoice, business, customer, payments)
+    pdf = pdf_service.generate_invoice_pdf(invoice, business, customer, payments, template, show_gst, _document_skus(db, invoice))
     return Response(
         content=pdf,
         media_type="application/pdf",
         headers={
             "Content-Disposition": f'attachment; filename="{invoice.invoice_number}.pdf"'
         },
+    )
+
+
+@router.get("/{invoice_id}/preview")
+def preview_invoice(
+    invoice_id: str,
+    template: pdf_service.InvoiceTemplate = "studio",
+    show_gst: bool = True,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        invoice = invoice_service.get_invoice(db, user.business_id, invoice_id)
+    except invoice_service.NotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    business = db.get(Business, user.business_id)
+    customer = db.get(Customer, invoice.customer_id)
+    payments = payment_service.get_payments_for_invoice(db, user.business_id, invoice_id)
+    return Response(
+        content=pdf_service.generate_invoice_html(invoice, business, customer, payments, template, show_gst, _document_skus(db, invoice)),
+        media_type="text/html",
+        headers={"Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'"},
     )
 
 

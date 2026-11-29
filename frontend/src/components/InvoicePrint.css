@@ -1,0 +1,37 @@
+.invoice-print { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: start; }
+.invoice-print__options { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.invoice-print__templates { border: 0; padding: 0; margin: 0; min-width: 0; }
+.invoice-print__templates legend { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 10px; }
+.invoice-print__choice { display: flex; align-items: center; gap: 10px; padding: 10px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 9px; cursor: pointer; }
+.invoice-print__choice.is-selected { border-color: var(--primary); background: var(--subtle); }
+.invoice-print__choice:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+.invoice-print__choice input { accent-color: var(--primary); flex-shrink: 0; }
+.invoice-print__choice b { display: block; font-size: 13px; font-weight: 600; }
+.invoice-print__choice small { display: block; font-size: 10px; line-height: 1.5; color: var(--muted); margin-top: 2px; }
+.invoice-print__thumbnail { display: grid; place-items: center; flex: 0 0 28px; height: 36px; color: #6541c1; }
+.invoice-print__thumbnail--ledger { color: #445464; border-bottom: 2px solid currentColor; }
+.invoice-print__thumbnail--minimal { color: var(--muted); }
+.invoice-print__thumbnail--thermal { color: var(--text); }
+.invoice-print__tax { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.invoice-print__tax input { accent-color: var(--primary); }
+.invoice-print__hint { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.invoice-print__preview { min-width: 0; min-height: 420px; max-height: 66vh; overflow: auto; padding: 18px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+.invoice-print__paper { display: block; width: 100%; border: 0; background: white; box-shadow: 0 3px 16px #00000012; margin: 0 auto; }
+.invoice-print__paper--thermal { width: 80mm; max-width: none; }
+.invoice-logo-setting { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.invoice-logo-setting img { width: 96px; height: 58px; object-fit: contain; padding: 5px; background: white; border: 1px solid var(--border); border-radius: 6px; }
+.invoice-logo-setting__mark { width: 58px; height: 58px; display: grid; place-items: center; font-weight: 600; color: var(--primary); border: 1px solid var(--border); border-radius: 6px; }
+.invoice-logo-setting input { max-width: 100%; font-size: 12px; }
+.post-sale { display: flex; flex-direction: column; gap: 18px; }
+.post-sale__summary { padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.post-sale__summary > span { display: block; font-size: 12px; color: var(--muted); }
+.post-sale__summary > strong { display: block; font-size: 26px; font-weight: 600; margin: 4px 0; }
+.post-sale__summary p { margin-top: 6px; font-size: 12px; overflow-wrap: anywhere; }
+.post-sale__balance { display: flex; justify-content: space-between; gap: 10px; padding-top: 8px; font-size: 12px; }
+.post-sale__footer { display: flex; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+@media (max-width: 800px) {
+  .invoice-print { grid-template-columns: 1fr; }
+  .invoice-print__templates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .invoice-print__choice { margin-bottom: 0; }
+  .invoice-print__preview { max-height: 60vh; }
+}

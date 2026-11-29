@@ -74,6 +74,7 @@ export type BusinessUpdate = Partial<Pick<
   | 'city'
   | 'state'
   | 'pincode'
+  | 'logo_url'
   | 'gstin'
   | 'gst_registered'
   | 'gst_type'

@@ -19,6 +19,7 @@ dist/
 /target/
 /build/
 /desktop-runtime/
+/output/pdf/
 *.spec
 
 # Environment & secrets

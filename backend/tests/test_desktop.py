@@ -59,6 +59,38 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(self.client.post("auth/refresh", json={"refresh_token": session["refresh_token"]}).status_code, 401)
         self.assertEqual(self.client.post("auth/refresh", json={"refresh_token": rotated["refresh_token"]}).status_code, 401)
 
+    def test_invoice_designs_logo_and_private_preview_persist_offline(self):
+        from tests.test_invoice_documents import sample_document
+        _, business, _, _ = sample_document()
+        self.register()
+        logo = self.request("PATCH", "business", json={"logo_url": business.logo_url}).json()["logo_url"]
+        self.assertTrue(logo.startswith("data:image/png;base64,"))
+        product = self.request("POST", "products", json={"name": "Receipt item", "sku": "RECEIPT-01", "price": 100, "stock": 10}).json()
+        sale = self.request("POST", "pos/checkout", json={"items": [{"product_id": product["id"], "quantity": 2, "discount_percent": 10}], "method": "cash", "checkout_key": str(uuid4())}).json()
+        path = "invoices/" + sale["invoice"]["id"]
+        for template in ("studio", "ledger", "minimal", "thermal"):
+            preview = self.request("GET", path + "/preview", params={"template": template})
+            self.assertIn('alt="Business logo"', preview.text)
+            self.assertIn("180.00", preview.text)
+            if template != "thermal":
+                self.assertIn("SKU RECEIPT-01", preview.text)
+            self.assertNotIn(sale["invoice"]["transaction_ref"], preview.text)
+            self.assertEqual(preview.headers["cache-control"], "no-store")
+            pdf = self.request("GET", path + "/pdf", params={"template": template})
+            self.assertTrue(pdf.content.startswith(b"%PDF"))
+        self.assertEqual(self.client.get(path + "/pdf?template=unknown").status_code, 422)
+        self.assertEqual(self.client.get(path + "/preview", headers={"Authorization": ""}).status_code, 401)
+        self.assertEqual(self.client.get("invoices/missing/preview").status_code, 404)
+        self.assertEqual(self.client.patch("business", json={"logo_url": "file:///etc/passwd"}).status_code, 422)
+        self.stop()
+        self.start()
+        tokens = self.request("POST", "auth/login", json={"email": "owner@example.com", "password": "Offline@1234"}).json()
+        self.client.headers["Authorization"] = "Bearer " + tokens["access_token"]
+        self.assertEqual(self.request("GET", "business").json()["logo_url"], logo)
+        self.assertIn('alt="Business logo"', self.request("GET", path + "/preview").text)
+        self.request("PATCH", "business", json={"logo_url": None})
+        self.assertIn('aria-label="Business mark"', self.request("GET", path + "/preview").text)
+
     def test_overselling_keeps_negative_stock_and_full_movement(self):
         self.register()
         product = self.request("POST", "products", json={"name": "Oversold Item", "price": 5, "stock": 1}).json()
@@ -76,6 +108,8 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(self.client.get("auth/google/config", headers={"X-BillFlow-Desktop": "wrong"}).status_code, 403)
         self.assertEqual(self.client.get("public/invoices/example").status_code, 404)
         self.register()
+        from tests.test_invoice_documents import sample_document
+        logo = self.request("PATCH", "business", json={"logo_url": sample_document()[1].logo_url}).json()["logo_url"]
         product = self.request("POST", "products", json={"name": "Fractional item <img src='https://example.invalid/private.png'/>", "price": 0.10, "stock": 10, "gst_rate": 18}).json()
         payload = {"items": [{"product_id": product["id"], "quantity": 0.35}], "method": "cash", "checkout_key": str(uuid4()), "expected_total": "0.04"}
         sale = self.request("POST", "pos/checkout", json=payload).json()
@@ -109,6 +143,7 @@ class DesktopTests(unittest.TestCase):
         self.client.headers["Authorization"] = "Bearer " + tokens["access_token"]
         self.assertEqual(self.request("GET", "products").json()["total"], 1)
         self.assertEqual(self.request("GET", "invoices").json()["total"], 1)
+        self.assertEqual(self.request("GET", "business").json()["logo_url"], logo)
         db = Path(self.directory.name) / "desktop.sqlite3"
         with closing(sqlite3.connect(db)) as connection, connection:
             self.assertEqual(connection.execute("PRAGMA quick_check").fetchone()[0], "ok")

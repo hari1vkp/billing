@@ -1,20 +1,20 @@
 {
   "platform": "Linux x86_64 / Zorin OS 18.1 (Ubuntu 24.04 base)",
   "package": "target/release/bundle/deb/BillFlow_1.0.0_amd64.deb",
-  "bytes": 68131876,
-  "sha256": "799efa320309005a57c2d96f2588613fd4ffcbcbf9667715a96250914cd5502a",
+  "bytes": 68158140,
+  "sha256": "d9c2d0603f4db402b56ca9edf2be69f6cffb02f27ad4469b1a92935c8a211598",
   "package_metadata": [
-    "Installed-Size: 147150",
+    "Installed-Size: 147168",
     "Depends: libwebkit2gtk-4.1-0, libgtk-3-0, cups-client, libwebkit2gtk-4.1-0, libgtk-3-0"
   ],
   "native_release_build": "npm run tauri:build -- --bundles deb: passed",
   "source_backend_tests": {
-    "passed": 117,
-    "seconds": 33.212
+    "passed": 124,
+    "seconds": 38.062
   },
   "extracted_package_backend_offline_tests": {
-    "passed": 8,
-    "seconds": 29.448,
+    "passed": 9,
+    "seconds": 38.076,
     "guard": "LD_PRELOAD offline_guard.c; loopback allowed; external libc connect and getaddrinfo denied; guard self-check passed"
   },
   "rust_shared_tests": {
@@ -22,9 +22,9 @@
     "integration_passed": 3
   },
   "frontend_build": "TypeScript + Vite passed; no chunk size warning",
-  "initial_static_js_bytes": 363151,
+  "initial_static_js_bytes": 353190,
   "format_and_syntax_checks": "git diff --check; rustfmt on changed native files; Python AST parse; bash -n linux-app/build.sh: passed",
-  "existing_user_data": "Original legacy file unchanged. Preview validated 7 invoices / 12 items / 6 payments. No desktop database activated by this audit.",
+  "existing_user_data": "Invoice/branding verification used isolated stores. Real customer records and the installed database were not modified by this change.",
   "not_verified": [
     "Windows native build / installer execution",
     "Graphical offline first launch / native dialogs / secondary window",
@@ -34,7 +34,7 @@
     "Physical reboot / power interruption / mid-transaction forced termination",
     "AppImage build"
   ],
-  "backend_test_evidence_package_sha256": "e41461bc5279e9d96071aa62e729e2ebdca8704c20ce5954dfb4842ed8ecd673",
+  "backend_test_evidence_package_sha256": "d9c2d0603f4db402b56ca9edf2be69f6cffb02f27ad4469b1a92935c8a211598",
   "follow_up_validation": "Removed login demo account panel, credentials, autofill helper and unused CSS. TypeScript/Vite and Linux deb rebuild passed; built JavaScript checked for removed demo strings. Backend unchanged; earlier backend test evidence retained.",
   "selection_fix_validation": "Sidebar/topbar user-select:none verified in Linux WebKit; search/account identity user-select:text; invoice content remains selectable. TypeScript/Vite and Linux deb build passed. Backend unchanged; earlier backend test evidence retained.",
   "custom_window_controls": {
@@ -75,6 +75,44 @@
       "Physical compositor dragging, edge resizing, and snapping not verified",
       "Wayland minimized state not confirmed by compositor",
       "Secondary customer-display controls use the shared fallback; secondary window not exercised"
+    ],
+    "evidence_package_sha256": "799efa320309005a57c2d96f2588613fd4ffcbcbf9667715a96250914cd5502a"
+  },
+  "invoice_printing": {
+    "templates": [
+      "studio",
+      "ledger",
+      "minimal",
+      "thermal"
+    ],
+    "native_package_ui": {
+      "native_desktop": true,
+      "temporary_data": true,
+      "templates": [
+        "studio",
+        "ledger",
+        "minimal",
+        "thermal"
+      ],
+      "customer_visible_internal_ids": false,
+      "paper_readable_in_both_themes": true,
+      "print_data": "Selected thermal PDF fetched; stopped before OS save dialog/spooling",
+      "pdf_export_data": "Selected ledger PDF fetched; stopped before OS save dialog"
+    },
+    "logo_storage": "Embedded normalized PNG in existing logo_url field; SQLite unchanged; PostgreSQL VARCHAR widened to TEXT",
+    "no_application_dependencies_added": true,
+    "sample_paid_thermal": {
+      "width_mm": 80,
+      "height_mm": 99.35,
+      "pages": 1,
+      "bytes": 3747
+    },
+    "installation": "Built/tested; deferred while existing app is open, pending unfinished-sale confirmation",
+    "not_verified": [
+      "Physical printing (configured printer offline)",
+      "Native save dialog/spool completion",
+      "Windows runtime",
+      "PostgreSQL widening on a running PostgreSQL server"
     ]
   }
 }
