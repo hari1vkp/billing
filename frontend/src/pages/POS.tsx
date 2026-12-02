@@ -24,7 +24,8 @@ import {
 import { api, ApiError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { collectsGst, isGstRegistered } from '../gst';
-import { editShelf, readShelf, shelfKey, type HeldBill } from '../heldBills';
+import { editShelf, readShelf, shelfKey, type HeldBill, type CartDraft } from '../heldBills';
+import { changeWorkspace, refreshWorkspace, workspaceRevision, workspaceValue } from '../workspace';
 import { useCustomerDisplay, type DisplayPayment, type DisplaySnapshot } from '../lib/customerDisplaySync';
 import { HeldBillsPanel } from '../components/HeldBillsPanel';
 import { CheckoutModal } from '../components/CheckoutModal';
@@ -85,7 +86,17 @@ function resetEditableValue(target: HTMLElement | null, value = '') {
 export function POS() {
   const { business, user } = useAuth();
   const businessId = business?.id ?? user?.business_id;
-  return businessId ? <Register key={businessId + user?.id} businessId={businessId} /> : <Loader label="Loading register…" />;
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    setReady(false); setError('');
+    if (businessId) void refreshWorkspace().then(() => { if (active) setReady(true); })
+      .catch(failure => { if (active) setError(failure instanceof Error ? failure.message : 'Saved register data could not be loaded.'); });
+    return () => { active = false; };
+  }, [businessId, user?.id]);
+  if (error) return <div role="alert"><p>{error} Your saved data has been kept.</p><Button onClick={() => window.location.reload()}>Retry</Button></div>;
+  return businessId && ready ? <Register key={businessId + user?.id} businessId={businessId} /> : <Loader label="Loading saved register…" />;
 }
 
 function Register({ businessId }: { businessId: string }) {
@@ -99,8 +110,12 @@ function Register({ businessId }: { businessId: string }) {
     amount_paid: number; invoice_number: string; reset_at: number;
   } | null>(null);
 
-  const [cart, setCart] = useState<CartLine[]>([]);
-  const [pricingMode, setPricingMode] = useState<PricingMode>('retail');
+  const [recovered] = useState(() => workspaceValue<CartDraft>('active-cart'));
+  const cartRevision = useRef(workspaceRevision('active-cart'));
+  const saveSequence = useRef(0);
+  const [draftStatus, setDraftStatus] = useState('Saving draft…');
+  const [cart, setCart] = useState<CartLine[]>(recovered?.items ?? []);
+  const [pricingMode, setPricingMode] = useState<PricingMode>(recovered?.pricingMode ?? 'retail');
   const [barcodeValue, setBarcodeValue] = useState('');
   const [scanning, setScanning] = useState(false);
   const [searchInput, setSearchInput] = useState('');
@@ -110,17 +125,17 @@ function Register({ businessId }: { businessId: string }) {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customerQuery, setCustomerQuery] = useState('');
   const [customerOpen, setCustomerOpen] = useState(false);
-  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [customer, setCustomer] = useState<Customer | null>(recovered?.customer ?? null);
   const customerId = customer?.id ?? null;
   const customerName = customer?.name ?? 'Walk-in Customer';
-  const [invoiceDiscount, setInvoiceDiscount] = useState('0');
+  const [invoiceDiscount, setInvoiceDiscount] = useState(String(recovered?.invoiceDiscountPct ?? 0));
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [shiftOpen, setShiftOpen] = useState(false);
 
   const key = shelfKey(businessId);
   const [bills, setBills] = useState<HeldBill[]>([]);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(recovered?.note ?? '');
   const [busy, setBusy] = useState(false);
   const working = useRef(false);
   const mounted = useRef(false);
@@ -130,17 +145,40 @@ function Register({ businessId }: { businessId: string }) {
   const noteDetails = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     mounted.current = true;
-    const refresh = () => {
-      try { setBills(readShelf(key).bills); }
-      catch { toast.error('Held bills could not be loaded from this browser.'); }
+    const refresh = async () => {
+      try { const shelf = await readShelf(key); if (mounted.current) setBills(shelf.bills); }
+      catch { if (mounted.current) toast.error('Held bills could not be loaded from the database.'); }
     };
-    const sync = (event: StorageEvent) => {
-      if (!event.key || event.key === key) refresh();
-    };
-    refresh();
-    window.addEventListener('storage', sync);
-    return () => { mounted.current = false; window.removeEventListener('storage', sync); };
-  }, [key]);
+    void refresh();
+    window.addEventListener('focus', refresh);
+    return () => { mounted.current = false; window.removeEventListener('focus', refresh); };
+  }, [key, panelOpen]);
+
+  function cartDraft(): CartDraft | null {
+    return cart.length ? { items: cart.map(line => ({ ...line, unitPrice: effectiveUnitPrice(line.product, pricingMode) })), customer, pricingMode, invoiceDiscountPct: Number(invoiceDiscount) || 0, note } : null;
+  }
+
+  async function saveCart(value: CartDraft | null) {
+    await changeWorkspace(['active-cart'], documents => {
+      if (documents['active-cart'].revision !== cartRevision.current) throw new Error('Your cart changed in another window. Reopen POS before continuing.');
+      return { 'active-cart': value };
+    });
+    cartRevision.current = workspaceRevision('active-cart');
+  }
+
+  useEffect(() => {
+    if (working.current || checkoutOpen) return;
+    const sequence = ++saveSequence.current;
+    setDraftStatus('Saving draft…');
+    void saveCart(cartDraft()).then(() => {
+      if (mounted.current && sequence === saveSequence.current) setDraftStatus('Draft saved');
+    }).catch(error => {
+      if (mounted.current) {
+        if (sequence === saveSequence.current) setDraftStatus('Draft not saved');
+        toast.error(error instanceof Error ? error.message : 'The cart could not be saved.');
+      }
+    });
+  }, [cart, customer, pricingMode, invoiceDiscount, note, checkoutOpen]);
 
   const barcodeRef = useRef<HTMLInputElement>(null);
   const customerRef = useRef<HTMLDivElement>(null);
@@ -473,7 +511,7 @@ function Register({ businessId }: { businessId: string }) {
     window.requestAnimationFrame(() => barcodeRef.current?.focus());
   }
 
-  async function checkStock(bill: HeldBill, version: number) {
+  async function checkStock(bill: Pick<HeldBill, 'items' | 'pricingMode'>, version: number) {
     await Promise.all(bill.items.map(async ({ product, unitPrice }) => {
       let stock: number | string;
       try {
@@ -495,6 +533,8 @@ function Register({ businessId }: { businessId: string }) {
     }));
   }
 
+  useEffect(() => { if (recovered?.items.length) void checkStock(recovered, billVersion.current); }, [recovered]);
+
   async function changeHeld(action: 'hold' | 'resume' | 'discard', id?: string, choice?: 'park' | 'discard') {
     if (working.current || checkoutOpen || scanningRef.current) return;
     if (action === 'hold' && !cart.length) return;
@@ -502,6 +542,7 @@ function Register({ businessId }: { businessId: string }) {
     working.current = true;
     setBusy(true);
     try {
+      if (action !== 'discard') await saveCart(cartDraft());
       const { bills: updated, result } = await editShelf(key, shelf => {
         if (!mounted.current) throw new Error('Register closed before the held bill could be changed.');
         let resumed: HeldBill | undefined;
@@ -521,7 +562,8 @@ function Register({ businessId }: { businessId: string }) {
           });
         }
         return { resumed, label };
-      });
+      }, action === 'discard' ? undefined : result => action === 'resume' ? result.resumed ?? null : null);
+      cartRevision.current = workspaceRevision('active-cart');
       setBills(updated);
       if (action === 'discard') return;
       resetBill();
@@ -566,12 +608,15 @@ function Register({ businessId }: { businessId: string }) {
 
   // Opening checkout does not touch the database. The invoice, payment and
   // stock movements are created only when the cashier presses Complete Sale.
-  function openCheckout() {
+  async function openCheckout() {
     if (!cart.length) return;
-    setCheckoutOpen(true);
+    try { await saveCart(cartDraft()); setCheckoutOpen(true); }
+    catch (error) { toast.error(error instanceof Error ? error.message : 'The cart could not be saved.'); }
   }
 
-  function onSaleComplete(result: PosCheckoutResponse) {
+  async function onSaleComplete(result: PosCheckoutResponse) {
+    try { await refreshWorkspace(); cartRevision.current = workspaceRevision('active-cart'); }
+    catch { toast.error('Sale saved, but the register needs reopening before the next sale.'); }
     const paid = Number(result.invoice.paid_amount);
     if (paid > 0) setDisplayReceipt({
       amount_paid: paid,
@@ -724,7 +769,7 @@ function Register({ businessId }: { businessId: string }) {
             </div>
             <div>
               <h2>Current bill</h2>
-              <p>{totals.units} item{totals.units === 1 ? '' : 's'} in cart</p>
+              <p>{totals.units} item{totals.units === 1 ? '' : 's'} in cart · <span role="status">{draftStatus}</span></p>
             </div>
             <Button variant="secondary" size="sm" aria-haspopup="dialog" aria-keyshortcuts="F6"
               disabled={scanning || busy || checkoutOpen} onClick={() => { scannerBufferRef.current = ''; setPanelOpen(true); }}>
@@ -974,6 +1019,7 @@ function Register({ businessId }: { businessId: string }) {
         currency={currency}
         pricingMode={pricingMode}
         estimatedTotal={totals.total}
+        cartRevision={cartRevision.current}
         onDisplayPayment={setDisplayPayment}
         onCancel={() => {
           setCheckoutOpen(false);

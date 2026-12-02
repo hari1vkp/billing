@@ -20,8 +20,10 @@ from app.api import (
     webhooks,
 )
 from app.core.config import settings
+from app.api import workspace
 
 api_router = APIRouter(prefix=settings.API_PREFIX)
+api_router.include_router(workspace.router)
 
 api_router.include_router(auth.router)
 api_router.include_router(business.router)

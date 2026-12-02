@@ -1,20 +1,20 @@
 {
   "platform": "Linux x86_64 / Zorin OS 18.1 (Ubuntu 24.04 base)",
   "package": "target/release/bundle/deb/BillFlow_1.0.0_amd64.deb",
-  "bytes": 68154340,
-  "sha256": "655c4447512fb160b28fa6236084952beaa92bd6bfe640a0ccb0db58bdb73636",
+  "bytes": 68167764,
+  "sha256": "e9eb13d9d2d07e380339c4ccef5e3080eeb82c4eac89a2772a3c7bb1066d9bee",
   "package_metadata": [
-    "Installed-Size: 147168",
+    "Installed-Size: 147180",
     "Depends: libwebkit2gtk-4.1-0, libgtk-3-0, cups-client, libwebkit2gtk-4.1-0, libgtk-3-0"
   ],
   "native_release_build": "npm run tauri:build -- --bundles deb: passed",
   "source_backend_tests": {
-    "passed": 124,
-    "seconds": 38.062
+    "passed": 130,
+    "seconds": 45.14
   },
   "extracted_package_backend_offline_tests": {
-    "passed": 9,
-    "seconds": 38.076,
+    "passed": 10,
+    "seconds": 44.394,
     "guard": "LD_PRELOAD offline_guard.c; loopback allowed; external libc connect and getaddrinfo denied; guard self-check passed"
   },
   "rust_shared_tests": {
@@ -22,9 +22,9 @@
     "integration_passed": 3
   },
   "frontend_build": "TypeScript + Vite passed; no chunk size warning",
-  "initial_static_js_bytes": 353779,
+  "initial_static_js_bytes": 368413,
   "format_and_syntax_checks": "git diff --check; rustfmt on changed native files; Python AST parse; bash -n linux-app/build.sh: passed",
-  "existing_user_data": "Invoice/branding verification used isolated stores. Real customer records and the installed database were not modified by this change.",
+  "existing_user_data": "All current durable workspace tests use isolated fixture stores; installation/data-preservation verification is pending.",
   "not_verified": [
     "Windows native build / installer execution",
     "Graphical offline first launch / native dialogs / secondary window",
@@ -34,7 +34,7 @@
     "Physical reboot / power interruption / mid-transaction forced termination",
     "AppImage build"
   ],
-  "backend_test_evidence_package_sha256": "d9c2d0603f4db402b56ca9edf2be69f6cffb02f27ad4469b1a92935c8a211598",
+  "backend_test_evidence_package_sha256": "e9eb13d9d2d07e380339c4ccef5e3080eeb82c4eac89a2772a3c7bb1066d9bee",
   "follow_up_validation": "Removed login demo account panel, credentials, autofill helper and unused CSS. TypeScript/Vite and Linux deb rebuild passed; built JavaScript checked for removed demo strings. Backend unchanged; earlier backend test evidence retained.",
   "selection_fix_validation": "Sidebar/topbar user-select:none verified in Linux WebKit; search/account identity user-select:text; invoice content remains selectable. TypeScript/Vite and Linux deb build passed. Backend unchanged; earlier backend test evidence retained.",
   "custom_window_controls": {
@@ -153,5 +153,53 @@
     },
     "backend": "Unchanged; earlier full-suite/package evidence retained under its original package hash",
     "installation": "Awaiting administrator password to install the verified package"
+  },
+  "durable_workspace": {
+    "date": "2026-12-02",
+    "database_documents": [
+      "onboarding",
+      "preferences",
+      "held-bills",
+      "active-cart",
+      "recovery"
+    ],
+    "migration": "Additive workspace_state table; unique business/scope/key; older backups upgraded on restore without deleting financial records",
+    "frontend_regression_scripts": {
+      "scripts/test_workspace.cjs": "passed",
+      "scripts/test_onboarding_logo.cjs": "passed",
+      "scripts/test_api_session.cjs": "passed"
+    },
+    "native_desktop_offline": {
+      "native_app": true,
+      "isolated_data": true,
+      "indexeddb_preferred_over_stale_localstorage": true,
+      "legacy_keys_removed_after_commit": true,
+      "atomic_resume_and_hold": true,
+      "cart_progress_preferences_survive_complete_browser_storage_clear_and_login": true
+    },
+    "offline_guard": "Self-check passed: external DNS and libc connects denied, loopback allowed; inherited by native driver/app and packaged backend tests",
+    "browser_storage_exceptions": [
+      "Client access and refresh session tokens",
+      "Pre-registration draft without password",
+      "Transient customer-display pairing/session identifiers",
+      "Rebuildable display preference cache"
+    ],
+    "safety_checks": [
+      "Atomic hold/resume",
+      "Checkout cart revision guard",
+      "Idempotent checkout preserves later cart",
+      "Stale/account-switch requests rejected",
+      "Legacy provenance and recovery copies",
+      "Failed held-save retry",
+      "Malformed workspace backup rejected"
+    ],
+    "installation": "Verified artifact prepared; pending installation",
+    "not_verified": [
+      "Windows runtime",
+      "Physical reboot/power interruption",
+      "Physical printing",
+      "Live PostgreSQL runtime"
+    ],
+    "evidence_package_sha256": "e9eb13d9d2d07e380339c4ccef5e3080eeb82c4eac89a2772a3c7bb1066d9bee"
   }
 }

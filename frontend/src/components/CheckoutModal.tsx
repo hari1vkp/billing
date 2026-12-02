@@ -20,10 +20,11 @@ interface Props {
   currency: string;
   pricingMode: PricingMode;
   estimatedTotal: number;
+  cartRevision: number;
   onDisplayPayment?: (payment: DisplayPayment | null) => void;
   onCancel: () => void;
   onCustomerAdded?: (customer: Customer) => void;
-  onSaleComplete: (result: PosCheckoutResponse) => void;
+  onSaleComplete: (result: PosCheckoutResponse) => void | Promise<void>;
 }
 
 const tabs = [
@@ -63,7 +64,7 @@ function nextWeek() {
 
 export function CheckoutModal({
   open, cart, customerId, discountPercent, businessName, currency,
-  pricingMode, estimatedTotal, onDisplayPayment, onCancel, onCustomerAdded, onSaleComplete,
+  pricingMode, estimatedTotal, cartRevision, onDisplayPayment, onCancel, onCustomerAdded, onSaleComplete,
 }: Props) {
   const { user } = useAuth();
   const [tab, setTab] = useState<Tab>('upi');
@@ -297,14 +298,14 @@ export function CheckoutModal({
       const response = await api.post<PosCheckoutResponse>('/pos/checkout', {
         ...cartRequest(),
         customer_id: (credit ? selectedCustomerId : selectedCustomerId || customerId) || null,
-        payments, checkout_key: checkoutKey.current, expected_total: total / 100,
+        payments, checkout_key: checkoutKey.current, cart_revision: cartRevision, expected_total: total / 100,
         allow_credit: credit,
         ...(credit && dueDate ? { due_date: dueDate } : {}),
         override_credit_limit: credit && user?.role === 'owner' && overrideLimit,
         ...(cash > 0 ? { cash_tendered: tendered / 100 } : {}),
       } satisfies PosCheckoutPayload);
       setResult(response);
-      onSaleComplete(response);
+      await onSaleComplete(response);
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Could not complete the sale.');
     } finally {

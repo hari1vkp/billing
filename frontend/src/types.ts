@@ -557,6 +557,7 @@ export interface PosQuoteRequest {
 /** Body sent by `POST /pos/checkout`. The backend re-derives unit prices. */
 export interface PosCheckoutPayload extends PosQuoteRequest {
   checkout_key?: string;
+  cart_revision?: number;
   method?: 'upi' | 'cash';
   payments?: { method: 'upi' | 'cash'; amount: number; reference?: string }[];
   allow_credit?: boolean;

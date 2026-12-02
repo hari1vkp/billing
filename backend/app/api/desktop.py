@@ -13,6 +13,8 @@ from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 from sqlalchemy.orm import Session
 from sqlalchemy import text
+from sqlalchemy.schema import CreateTable
+from app.models.workspace_state import WorkspaceState
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
@@ -53,6 +55,8 @@ def validate_backup(path):
             raise ValueError("Backup integrity check failed")
         for table in Base.metadata.sorted_tables:
             columns = {row[1]: row[2] for row in source.execute(f'PRAGMA table_info("{table.name}")')}
+            if table.name == "workspace_state" and not columns:
+                continue  # Older backups gain the additive draft table during restore.
             if not set(table.columns.keys()) <= columns.keys():
                 raise ValueError(f"Backup schema is incomplete: {table.name}")
             for column in table.columns:
@@ -62,6 +66,16 @@ def validate_backup(path):
                         raise ValueError(f"Backup financial storage is invalid: {table.name}.{column.name}")
         if not source.execute("SELECT 1 FROM users WHERE role='owner' AND is_active=1").fetchone():
             raise ValueError("Backup has no active owner account")
+        if source.execute("SELECT 1 FROM sqlite_master WHERE name='workspace_state'").fetchone():
+            from app.api.workspace import validate_value
+            from app.services.workspace_service import KEYS
+            for key, payload, revision in source.execute('SELECT key,payload,revision FROM workspace_state'):
+                try:
+                    if key not in KEYS or not isinstance(revision, int) or revision < 1:
+                        raise ValueError('Invalid workspace revision/key')
+                    validate_value(key, json.loads(payload))
+                except (ValueError, TypeError, HTTPException) as exc:
+                    raise ValueError('Backup contains invalid saved workspace data') from exc
 
 
 @router.get("/backup")
@@ -108,6 +122,7 @@ def restore(file: UploadFile, user: User = Depends(require_owner), db: Session =
             try:
                 with closing(sqlite3.connect(path)) as source:
                     source.backup(live)
+                live.execute(str(CreateTable(WorkspaceState.__table__, if_not_exists=True).compile(dialect=engine.dialect)))
                 live.execute("CREATE TABLE IF NOT EXISTS desktop_preferences (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL)")
                 live.execute("DELETE FROM refresh_tokens")
                 key = secrets.token_urlsafe(64)

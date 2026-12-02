@@ -1,5 +1,6 @@
 import type { AuthUser, Business } from '../types';
 import type { GstSettings } from '../gst';
+import { writeWorkspace } from '../workspace';
 
 export const regions = {
   IN: ['India', 'INR', 'Asia/Kolkata', 'en'],
@@ -39,6 +40,7 @@ interface SetupDetails {
   taxId: string;
   gst?: GstSettings;
   logo?: string; // Legacy local logo, imported into the business profile on sign-in.
+  logoDraft?: string;
 }
 
 export interface OnboardingState {
@@ -47,29 +49,21 @@ export interface OnboardingState {
   details?: SetupDetails;
   finished?: boolean;
   skipWelcome?: boolean;
+  profileDraft?: boolean;
   done: Partial<Record<Task, boolean>>;
 }
 
-const inMemory = new Map<string, OnboardingState>();
-const storageKey = (id: string) => `billflow.onboarding.v1.${id}`;
+const inMemory = new Map<string, OnboardingState | null>();
 
 export function readOnboarding(id: string): OnboardingState | null {
-  if (inMemory.has(id)) return inMemory.get(id)!;
-  try {
-    const stored = localStorage.getItem(storageKey(id));
-    return stored ? JSON.parse(stored) as OnboardingState : null;
-  } catch {
-    return null;
-  }
+  return inMemory.get(id) ?? null;
 }
 
-export function saveOnboarding(id: string, state: OnboardingState) {
+export function primeOnboarding(id: string, state: OnboardingState | null) { inMemory.set(id, state); }
+
+export async function saveOnboarding(id: string, state: OnboardingState) {
+  await writeWorkspace('onboarding', state);
   inMemory.set(id, state);
-  try {
-    localStorage.setItem(storageKey(id), JSON.stringify(state));
-  } catch {
-    // The current session still works if storage is blocked or full.
-  }
 }
 
 export async function migrateOnboardingLogo(
@@ -81,7 +75,7 @@ export async function migrateOnboardingLogo(
   if (!state?.finished || !state.details?.logo) return business;
   const updated = business.logo_url ? business : await saveLogo(state.details.logo);
   const { logo: _legacyLogo, ...details } = state.details;
-  saveOnboarding(id, { ...state, details });
+  await saveOnboarding(id, { ...state, details });
   return updated;
 }
 

@@ -59,6 +59,52 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(self.client.post("auth/refresh", json={"refresh_token": session["refresh_token"]}).status_code, 401)
         self.assertEqual(self.client.post("auth/refresh", json={"refresh_token": rotated["refresh_token"]}).status_code, 401)
 
+    def test_workspace_checkout_restart_and_older_backup_restore(self):
+        self.register()
+        docs = self.request('GET', 'workspace-state')
+        self.assertEqual(docs.headers['cache-control'], 'no-store')
+        self.assertEqual(self.client.get('workspace-state', headers={'Authorization': ''}).status_code, 401)
+        product = self.request('POST', 'products', json={'name': 'Recovery item', 'price': 5, 'stock': 10}).json()
+        cart = {'items': [{'product': product, 'quantity': 1, 'discount_percent': 0}], 'pricingMode': 'retail', 'invoiceDiscountPct': 0, 'note': 'Keep this draft'}
+        invalid_cart = {**cart, 'items': [{'product': {'id': product['id']}, 'quantity': 1, 'discount_percent': 0}]}
+        for key, invalid_value in (('active-cart', invalid_cart), ('held-bills', {'bills': [], 'nextWalkIn': 1, 'importedIds': {}})):
+            self.assertEqual(self.client.post('workspace-state', json={'changes': [{'key': key, 'revision': 0, 'value': invalid_value}]}).status_code, 422)
+        self.request('POST', 'workspace-state', json={'changes': [{'key': 'active-cart', 'revision': 0, 'value': cart}, {'key': 'onboarding', 'revision': 0, 'value': {'region': 'IN', 'step': 1, 'done': {}, 'finished': True, 'details': {'name': 'Shop', 'industry': 'Retail', 'address': '', 'slug': 'shop', 'currency': 'INR', 'timeZone': 'Asia/Kolkata', 'language': 'en', 'taxId': ''}}}]})
+        checkout = {'items': [{'product_id': product['id'], 'quantity': 1}], 'method': 'cash', 'checkout_key': str(uuid4()), 'cart_revision': 1}
+        self.assertEqual(self.client.post('pos/checkout', json={**checkout, 'cart_revision': 0}).status_code, 400)
+        self.assertEqual(self.request('GET', 'products/' + product['id']).json()['stock'], 10)
+        self.assertEqual(self.request('GET', 'workspace-state').json()['active-cart']['value'], cart)
+        invoice = self.request('POST', 'pos/checkout', json=checkout).json()['invoice']
+        saved = self.request('GET', 'workspace-state').json()
+        self.assertEqual(saved['active-cart'], {'revision': 2, 'value': None})
+        self.assertEqual(self.client.post('workspace-state', json={'changes': [{'key': 'active-cart', 'revision': 1, 'value': cart}]}).status_code, 409)
+        self.request('POST', 'workspace-state', json={'changes': [{'key': 'active-cart', 'revision': 2, 'value': cart}]})
+        self.assertEqual(self.request('POST', 'pos/checkout', json=checkout).json()['invoice']['id'], invoice['id'])
+        self.assertEqual(self.request('GET', 'workspace-state').json()['active-cart']['value'], cart)
+        backup = self.request('GET', 'desktop/backup').content
+        self.stop(); self.start()
+        session = self.request('POST', 'auth/login', json={'email': 'owner@example.com', 'password': 'Offline@1234'}).json()
+        self.client.headers['Authorization'] = 'Bearer ' + session['access_token']
+        self.assertEqual(self.request('GET', 'workspace-state').json()['active-cart']['value'], cart)
+        restored = self.request('POST', 'desktop/restore', files={'file': ('workspace.sqlite3', backup)}).json()
+        session = self.request('POST', 'auth/login', json={'email': 'owner@example.com', 'password': 'Offline@1234'}).json()
+        self.client.headers['Authorization'] = 'Bearer ' + session['access_token']
+        self.assertEqual(self.request('GET', 'workspace-state').json()['onboarding']['value']['details']['industry'], 'Retail')
+        old = Path(self.directory.name) / 'old-backup.sqlite3'
+        invalid = Path(self.directory.name) / 'invalid-workspace.sqlite3'
+        invalid.write_bytes(backup)
+        with closing(sqlite3.connect(invalid)) as db, db:
+            db.execute("UPDATE workspace_state SET payload='not-json'")
+        self.assertEqual(self.client.post('desktop/restore', files={'file': ('invalid.sqlite3', invalid.read_bytes())}).status_code, 400)
+        self.assertEqual(self.request('GET', 'workspace-state').json()['active-cart']['value'], cart)
+        old.write_bytes(backup)
+        with closing(sqlite3.connect(old)) as db, db:
+            db.execute('DROP TABLE workspace_state')
+        self.request('POST', 'desktop/restore', files={'file': ('older.sqlite3', old.read_bytes())})
+        session = self.request('POST', 'auth/login', json={'email': 'owner@example.com', 'password': 'Offline@1234'}).json()
+        self.client.headers['Authorization'] = 'Bearer ' + session['access_token']
+        self.assertEqual(self.request('GET', 'workspace-state').json()['active-cart'], {'revision': 0, 'value': None})
+
     def test_invoice_designs_logo_and_private_preview_persist_offline(self):
         from tests.test_invoice_documents import sample_document
         _, business, _, _ = sample_document()

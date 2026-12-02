@@ -33,7 +33,7 @@ from app.schemas.pos import (
     Receipt,
 )
 from app.repositories.invoice_repo import InvoiceRepository
-from app.services import audit_service, invoice_service, payment_service, shift_service, upi_service
+from app.services import audit_service, invoice_service, payment_service, shift_service, upi_service, workspace_service
 
 
 class ValidationError(Exception):
@@ -164,6 +164,9 @@ def complete_checkout(
         if existing:
             return _checkout_response(db, existing, business, db.get(Customer, existing.customer_id), data.method)
 
+    if data.cart_revision is not None and workspace_service.document(workspace_service.row_for(db, business_id, user_id, "active-cart"))["revision"] != data.cart_revision:
+        raise ValidationError("Your cart changed in another window. Reopen POS before completing this sale.")
+
     quote = invoice_service.calculate_quote(
         db, business_id, data.items, data.discount_percent, data.pricing_mode,
     )
@@ -251,6 +254,7 @@ def complete_checkout(
         shift_service.add_movement(db, business_id, user_id, cash_paid, invoice.invoice_number,
                                    "cash_in", "sale", required=False)
     db.flush()
+    workspace_service.clear_checkout_cart(db, business_id, user_id)
     response = _checkout_response(db, invoice, business, customer, data.method)
     audit_service.log_activity(
         db, business_id, user_id=user_id, action="pos.checkout", category="billing",

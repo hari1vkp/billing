@@ -1,6 +1,7 @@
 """ORM models. Importing this package registers all models on the metadata."""
 
 from app.models.base import BaseModel, TimestampMixin  # noqa: F401
+from app.models.workspace_state import WorkspaceState  # noqa: F401
 from app.models.business import Business  # noqa: F401
 from app.models.user import User, RefreshToken  # noqa: F401
 from app.models.customer import Customer, CustomerInteraction  # noqa: F401

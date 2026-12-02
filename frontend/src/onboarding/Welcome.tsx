@@ -63,15 +63,14 @@ export function Welcome() {
   const userName = user!.full_name.trim().split(/\s+/)[0];
   const company = business?.name ?? user!.business_name ?? 'your business';
 
-  function update(next: OnboardingState) {
-    saveOnboarding(id, next);
-    setState(next);
+  async function update(next: OnboardingState) {
+    try { await saveOnboarding(id, next); setState(next); return true; }
+    catch (error) { window.alert(error instanceof Error ? error.message : 'Could not save Getting Started preferences.'); return false; }
   }
 
-  function toggleSkip() {
+  async function toggleSkip() {
     const skipWelcome = !state.skipWelcome;
-    update({ ...state, skipWelcome });
-    if (skipWelcome) navigate('/admin');
+    if (await update({ ...state, skipWelcome }) && skipWelcome) navigate('/admin');
   }
 
   return (

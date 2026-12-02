@@ -3,6 +3,7 @@ import { backendFetch, downloadNative } from '../tauri';
 
 const ACCESS_KEY = 'bf_access_token';
 const REFRESH_KEY = 'bf_refresh_token';
+let sessionEpoch = 0;
 
 export class ApiError extends Error {
   status: number;
@@ -22,16 +23,18 @@ export function getRefreshToken(): string | null {
   return localStorage.getItem(REFRESH_KEY);
 }
 
-export function setTokens(accessToken: string, refreshToken: string): void {
+export function setTokens(accessToken: string, refreshToken: string, newSession = true): void {
+  if (newSession) sessionEpoch++;
   localStorage.setItem(ACCESS_KEY, accessToken);
   localStorage.setItem(REFRESH_KEY, refreshToken);
 }
 
-export function setTokenResponse(data: LoginResponse): void {
-  setTokens(data.access_token, data.refresh_token);
+export function setTokenResponse(data: LoginResponse, newSession = true): void {
+  setTokens(data.access_token, data.refresh_token, newSession);
 }
 
 export function clearTokens(): void {
+  sessionEpoch++;
   localStorage.removeItem(ACCESS_KEY);
   localStorage.removeItem(REFRESH_KEY);
 }
@@ -62,12 +65,15 @@ function onSessionExpired(): void {
 }
 
 let refreshInFlight: Promise<boolean> | null = null;
+let refreshEpoch = -1;
 
 async function refreshTokens(): Promise<boolean> {
-  if (refreshInFlight) return refreshInFlight;
+  const started = sessionEpoch;
+  if (refreshInFlight && refreshEpoch === started) return refreshInFlight;
   const refreshToken = getRefreshToken();
   if (!refreshToken) return false;
 
+  refreshEpoch = started;
   refreshInFlight = (async () => {
     try {
       const response = await backendFetch(`/auth/refresh`, {
@@ -77,12 +83,13 @@ async function refreshTokens(): Promise<boolean> {
       });
       if (!response.ok) return false;
       const data = (await response.json()) as LoginResponse;
-      setTokenResponse(data);
+      if (sessionEpoch !== started || getRefreshToken() !== refreshToken) return false;
+      setTokenResponse(data, false);
       return true;
     } catch {
       return false;
     } finally {
-      refreshInFlight = null;
+      if (refreshEpoch === started) refreshInFlight = null;
     }
   })();
 
@@ -108,18 +115,22 @@ export async function fetchWithAuth(
   init: RequestInit = {},
   allowRefresh = true,
 ): Promise<Response> {
+  const started = sessionEpoch;
   let response = await backendFetch(path, {
     ...init,
     headers: authHeaders(init),
   });
+  if (started !== sessionEpoch) throw new ApiError('The signed-in account changed. Please retry.', 409);
 
   if (response.status === 401 && allowRefresh && !isAuthPath(path)) {
     const refreshed = await refreshTokens();
+    if (started !== sessionEpoch) throw new ApiError('The signed-in account changed. Please retry.', 409);
     if (refreshed) {
       response = await backendFetch(path, {
         ...init,
         headers: authHeaders(init),
       });
+      if (started !== sessionEpoch) throw new ApiError('The signed-in account changed. Please retry.', 409);
     } else {
       onSessionExpired();
     }

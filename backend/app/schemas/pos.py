@@ -59,6 +59,7 @@ class PosPaymentInput(BaseModel):
 
 class PosCheckoutRequest(PosQuoteRequest):
     checkout_key: UUID | None = None
+    cart_revision: int | None = Field(default=None, ge=0)
     # `method` is the legacy single-payment contract. `payments` is preferred;
     # when both are supplied, `payments` wins. Neither is required: a pure
     # credit sale records no payment at all.

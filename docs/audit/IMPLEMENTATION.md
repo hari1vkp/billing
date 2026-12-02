@@ -14,6 +14,8 @@ flowchart LR
   R -->|Private loopback port + per-launch credential| P
   P --> S[Existing Python services / SQLAlchemy]
   S --> D[(Authoritative desktop.sqlite3)]
+  R -->|Revision-checked workspace saves| W[Drafts / held bills / setup / preferences]
+  W --> D
   S --> E[Local PDF / CSV / QR / OCR]
   E --> N[Native save / CUPS or Windows PDF Print verb]
   D --> B[Owner backup / validated restore / recovery copy]
@@ -65,11 +67,12 @@ does not expose hosted payment links or phone pairing as if loopback were public
   or virtual tables. A recovery snapshot is taken while requests are quiesced;
   SQLite's backup API replaces the live contents, with recovery on failure.
   Signing key rotation and refresh-token deletion invalidate old sessions.
-- Settings → Local backups saves the active DB and browser preferences/held-bill
-  snapshots (excluding session tokens). Restoring reloads the UI and clears stale
-  held-bill IndexedDB state. Restore upload limit is 512 MiB; preference snapshot
-  limit is 4 MiB. Larger deployments need a streamed/native backup path before
-  exceeding these explicit limits. Backups are not encrypted.
+- Settings → Local backups flushes pending workspace saves before copying the
+  active database, including drafts, held bills and preferences. Older preference
+  snapshots are still supported during restore; current writes use SQLite
+  directly. Restore upload limit is 512 MiB; each workspace document is limited
+  to 8 MB. Larger deployments need a streamed/native backup path before exceeding
+  these limits. Backups are not encrypted.
 - Native exports use a save dialog, temporary file, fsync and rename. Exporting
   over the application-data directory is blocked. Native printing only accepts
   PDFs exported during the current run. Linux uses CUPS `lp`; Windows uses the
@@ -127,7 +130,7 @@ see change-summary.json. The change adds the managed backend, SQLite safety,
 legacy conversion, native packaging and regression coverage while deleting the
 separate native persistence/backup/import paths and duplicate transport clients.
 
-Final verification: **117 backend tests, 15 shared Rust tests, and 8 extracted
+Initial desktop-conversion verification: **117 backend tests, 15 shared Rust tests, and 8 extracted
 package backend tests with external networking denied passed**. The Linux deb
 build, frontend TypeScript/Vite build, changed native Rust formatting, shell
 syntax and diff checks pass. Windows/GUI/hardware release gates remain open.
@@ -208,3 +211,84 @@ Still required before broad distribution:
    cancellation/refund semantics without a separately approved workflow.
 
 No source/installer claim here implies these outstanding gates have passed.
+
+
+## Durable workspace follow-up (December 2026)
+
+The business profile (including its embedded logo), invoices, customers, products,
+payments, stock ledger and account/password records were already database-backed.
+The remaining business workspace data now uses the same API/SQLite transaction
+path: held bills, active POS carts, onboarding fields/progress, theme and invoice
+layout preferences. No application dependency was added.
+
+`workspace_state` is an additive ORM table, created through the existing startup
+migration path. `(business_id, scope, key)` is unique. Held bills are shared within
+a business; other documents belong to the signed-in user. API access derives both
+identities from authentication. Writes require the current revision; stale writes
+return 409 instead of overwriting another window. SQLite retains WAL/FULL and the
+existing serialized transaction policy. Financial calculations still use the
+existing authoritative Python services; saved product snapshots cannot set the
+charged price at checkout.
+
+On sign-in, only explicit legacy onboarding, held-bill and preference keys are
+imported. The existing IndexedDB held shelf takes precedence over a stale
+localStorage copy. A SHA-256 provenance key and original JSON recovery copy are
+saved in the database alongside the imported value, before old keys are removed.
+Imported bill identifiers prevent a later changed legacy shelf from resurrecting
+already resumed/discarded bills. Invalid imports remain in their original store,
+show a warning and block that section from being overwritten. Recovery copies are
+included in backups; no new recovery-management UI was introduced.
+
+The POS saves its active cart to SQLite and shows its save status. Holding and
+resuming atomically update the shelf and active draft. A successful checkout
+clears the draft within the invoice transaction; checkout checks the saved cart
+revision so another window cannot sell an older cart and erase a newer draft.
+Retrying an earlier successful checkout cannot clear a newer cart. A failed held-bill operation can be retried
+without restarting. Another window's cart changes are rejected until POS is
+reopened. Pending writes and unresolved import/save failures block a misleadingly
+successful complete backup.
+
+Older validated backups lacking only `workspace_state` remain restorable: the
+new table is created on the existing SQLite connection after restore. Malformed
+saved workspace JSON is rejected before replacing the live database. No invoice
+records or historical migrations were removed.
+
+The shared transport now cancels requests from an earlier sign-in session instead
+of retrying them using a later account's credentials. A delayed workspace load or
+migration likewise cannot attach old data to the newly signed-in account. Stale
+GET responses cannot move the in-memory revision cache backwards.
+
+Browser storage intentionally remains for client access/refresh session tokens,
+an unauthenticated registration draft (no password), transient customer-display
+pairing/session identifiers and a rebuildable theme/layout cache. Clearing those
+requires signing in again but does not delete database business data. Passwords
+are verified by the local backend against database hashes. Raw bearer tokens are
+not added to workspace documents or backup preference snapshots.
+
+Verification commands:
+
+```sh
+PYTHONPATH=backend backend/.venv/bin/python -m unittest discover -s backend/tests -v
+node scripts/test_workspace.cjs
+node scripts/test_onboarding_logo.cjs
+node scripts/test_api_session.cjs
+npm run tauri:build -- --bundles deb
+# Set the current graphical-session environment before the native test:
+python3 scripts/test_window_controls.py --workspace \
+  --application target/release/billflow-tauri \
+  --native-driver /path/to/matching/WebKitWebDriver \
+  --output /tmp/billflow-workspace.json
+```
+
+The native scenario uses an isolated app-data directory and a temporary fixture
+account. It imports a real IndexedDB shelf, resumes and holds through the React
+UI, clears localStorage/sessionStorage and the old IndexedDB database, signs in
+through the login form, and verifies recovery from SQLite. Source tests cover
+revision conflicts, rollback/atomic batches, account switching, failed-save retry,
+backup validation, checkout idempotency and restart. Exact results and the tested
+package hash are recorded in release-evidence.json.
+
+A cart is durable once the UI reports “Draft saved”; an in-flight keystroke at
+power loss is not guaranteed. Windows runtime, physical reboot/power loss and
+physical printing were not tested for this follow-up. PostgreSQL uses the same
+API/model path but was not exercised on a running server.

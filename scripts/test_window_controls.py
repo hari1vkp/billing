@@ -20,6 +20,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--application', type=Path, required=True)
 parser.add_argument('--native-driver', type=Path, required=True)
 parser.add_argument('--output', type=Path, required=True)
+parser.add_argument('--workspace', action='store_true', help='Run the durable workspace scenario instead of window-control checks')
 args = parser.parse_args()
 
 
@@ -111,6 +112,10 @@ with tempfile.TemporaryDirectory(prefix='billflow-window-test-') as directory:
             wait(lambda: js('return !!document.querySelector(".topbar .window-controls")'), 'Controls did not integrate into owner header')
             assert js('return document.querySelectorAll(".desktop-titlebar").length') == 0
             assert js('return document.querySelectorAll(".window-controls").length') == 1
+            if args.workspace:
+                from test_workspace_desktop import verify_workspace
+                verify_workspace(call, js, click, wait, session, args.output)
+                raise SystemExit(0)
             for width in (1440, 1150, 1024):
                 call('POST', f'/session/{session}/window/rect', {'width': width, 'height': 850})
                 wait(lambda: js('return document.querySelector(".window-controls").getBoundingClientRect().right<=innerWidth'), 'Window controls overflow at minimum width')

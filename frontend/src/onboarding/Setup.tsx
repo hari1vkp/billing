@@ -32,13 +32,17 @@ export function Setup() {
   const id = user!.id;
   const defaultSlug = `workspace-${user!.business_id.slice(0, 8)}`;
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const [state, setState] = useState((): OnboardingState => readOnboarding(id) ?? {
-    region: defaultRegion(), step: 1, done: {},
+  const [state, setState] = useState((): OnboardingState => {
+    const saved = readOnboarding(id);
+    if (saved?.finished && !saved.profileDraft && saved.details && business) return {
+      ...saved, details: { ...saved.details, name: business.name, address: business.address ?? '', currency: business.currency, gst: readGstSettings(business) },
+    };
+    return saved ?? { region: defaultRegion(), step: 1, done: {} };
   });
   const previousStep = useRef(state.step);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [logo, setLogo] = useState<string | undefined>(() => state.finished || business?.logo_url ? undefined : state.details?.logo);
+  const [logo, setLogo] = useState<string | undefined>(() => state.details?.logoDraft ?? (state.finished || business?.logo_url ? undefined : state.details?.logo));
   const [error, setError] = useState('');
   const [validate, setValidate] = useState(false);
   const [validateGst, setValidateGst] = useState(false);
@@ -54,7 +58,7 @@ export function Setup() {
   const nameError = details.name.trim().length < 2 ? 'Enter your organization name.' : '';
   const slugError = !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(details.slug) ? 'Use letters a–z, numbers and single hyphens.' : '';
 
-  useEffect(() => { saveOnboarding(id, state); }, [id, state]);
+  useEffect(() => { void saveOnboarding(id, state).catch(failure => setError(failure instanceof Error ? failure.message : 'Setup could not be saved.')); }, [id, state]);
 
   useEffect(() => {
     if (previousStep.current === state.step) return;
@@ -63,11 +67,11 @@ export function Setup() {
   }, [state.step]);
 
   function update(patch: Partial<typeof details>) {
-    setState((current) => ({ ...current, details: { ...(current.details ?? details), ...patch } }));
+    setState((current) => ({ ...current, profileDraft: true, details: { ...(current.details ?? details), ...patch } }));
   }
 
   function changeRegion(region: Region) {
-    setState({ ...state, region, details: { ...details, ...defaultsFor(region) } });
+    setState({ ...state, region, profileDraft: true, details: { ...details, ...defaultsFor(region) } });
   }
 
   function goToStep(step: 1 | 2) {
@@ -87,7 +91,7 @@ export function Setup() {
     if (taxErrors.gstin || taxErrors.type) return;
     setSaving(true);
     setError('');
-    const { gst: _gstDraft, logo: _legacyLogo, ...detailsWithoutGst } = details;
+    const { gst: _gstDraft, logo: _legacyLogo, logoDraft: _logoDraft, ...detailsWithoutGst } = details;
     const updatedDetails = {
       ...detailsWithoutGst,
       ...(skipOptional ? {
@@ -103,8 +107,8 @@ export function Setup() {
         ...(!skipOptional && logo !== undefined ? { logo_url: logo || null } : {}),
         ...gstPayload(gst),
       });
-      const finished: OnboardingState = { ...state, step: 1, details: updatedDetails, finished: true };
-      saveOnboarding(id, finished);
+      const finished: OnboardingState = { ...state, step: 1, details: updatedDetails, finished: true, profileDraft: false };
+      await saveOnboarding(id, finished);
       setBusiness(businessProfile);
       navigate('/welcome', { replace: true });
     } catch (failure) {
@@ -224,7 +228,7 @@ export function Setup() {
                   <GstRegistration value={gst} onChange={(gst) => update({ gst })} showErrors={validateGst} disabled={saving} />
                   <LogoUpload logo={logo ?? business?.logo_url ?? ''} onChange={value => {
                     setLogo(value);
-                    if (!state.finished) update({ logo: value });
+                    update({ logoDraft: value });
                   }} onBusy={setUploading} disabled={uploading || saving} />
                 </>
               )}

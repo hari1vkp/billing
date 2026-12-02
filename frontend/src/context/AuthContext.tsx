@@ -7,7 +7,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { landingFor, migrateOnboardingLogo, readOnboarding, saveOnboarding, type Region } from '../onboarding/state';
+import { landingFor, migrateOnboardingLogo, primeOnboarding, readOnboarding, saveOnboarding, type Region, type OnboardingState } from '../onboarding/state';
+import { clearWorkspace, initializeWorkspace, workspaceValue } from '../workspace';
+import { useToast } from '../components/UI';
 import { useNavigate } from 'react-router-dom';
 import {
   api,
@@ -41,16 +43,20 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-async function loadBusiness(user: AuthUser): Promise<Business | null> {
+async function loadBusiness(user: AuthUser, warn: (message: string) => void): Promise<Business | null> {
   const token = getToken();
   const business = await api.get<Business>('/business').catch(() => null);
-  if (!business || user.role !== 'owner' || business.id !== user.business_id || token !== getToken()) return business;
+  if (!business || business.id !== user.business_id || token !== getToken()) return business;
+  for (const warning of await initializeWorkspace(user)) warn(warning);
+  primeOnboarding(user.id, workspaceValue<OnboardingState>('onboarding'));
+  if (user.role !== 'owner') return business;
   // Keep the legacy copy if saving fails, so the next profile load can retry.
   return migrateOnboardingLogo(user.id, business, logo_url => api.patch<Business>('/business', { logo_url }))
     .catch(() => business);
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { show } = useToast();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
   const [loading, setLoading] = useState(true);
@@ -59,10 +65,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshProfile = useCallback(async () => {
     if (!getToken()) return;
     const me = await api.get<AuthUser>('/auth/me');
-    const biz = await loadBusiness(me);
+    const biz = await loadBusiness(me, message => show(message, 'error'));
     setUser({ ...me, business_name: me.business_name || biz?.name });
     if (biz) setBusiness(biz);
-  }, []);
+  }, [show]);
 
   useEffect(() => {
     let active = true;
@@ -74,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const me = await api.get<AuthUser>('/auth/me');
         if (!active) return;
-        const biz = await loadBusiness(me);
+        const biz = await loadBusiness(me, message => show(message, 'error'));
         if (!active) return;
         setUser({ ...me, business_name: me.business_name || biz?.name });
         if (biz) setBusiness(biz);
@@ -90,18 +96,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [show]);
 
   const establishSession = useCallback(async (data: LoginResponse, region?: Region) => {
-    if (region && !readOnboarding(data.user.id)) {
-      saveOnboarding(data.user.id, { region, step: 1, done: {} });
-    }
+    clearWorkspace();
     setTokenResponse(data);
-    const biz = await loadBusiness(data.user);
+    const biz = await loadBusiness(data.user, message => show(message, 'error'));
+    if (region && !readOnboarding(data.user.id)) {
+      await saveOnboarding(data.user.id, { region, step: 1, done: {} });
+    }
     setBusiness(biz);
     setUser({ ...data.user, business_name: biz?.name ?? data.user.business_name });
     navigate(landingFor(data.user), { replace: true });
-  }, [navigate]);
+  }, [navigate, show]);
 
   const login = useCallback(async (email: string, password: string) => {
     const data = await api.post<LoginResponse>('/auth/login', { email, password });
@@ -128,6 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     clearTokens();
+    clearWorkspace();
     setUser(null);
     setBusiness(null);
     navigate('/login', { replace: true });

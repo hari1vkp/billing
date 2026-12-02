@@ -4,6 +4,7 @@ import { downloadFile, fetchWithAuth } from '../api/client';
 import { isTauri, printFile, saveExportBytes } from '../tauri';
 import { Button, Loader, useToast } from './UI';
 import './InvoicePrint.css';
+import { savePreference, workspaceValue } from '../workspace';
 
 const TEMPLATES = [
   { id: 'studio', name: 'Studio', detail: 'A4 · a refined brand accent' },
@@ -22,7 +23,7 @@ export function InvoicePrint({ invoiceId, invoiceNumber, registered, initialTemp
 }) {
   const toast = useToast();
   const [template, setTemplate] = useState<Template>(() => {
-    const saved = localStorage.getItem('billflow.invoice-template');
+    const saved = workspaceValue<Record<string, string>>('preferences')?.['billflow.invoice-template'];
     return TEMPLATES.find(item => item.id === saved)?.id ?? initialTemplate;
   });
   const [showGst, setShowGst] = useState(true);
@@ -104,7 +105,7 @@ export function InvoicePrint({ invoiceId, invoiceNumber, registered, initialTemp
         <legend>Choose a print design</legend>
         {TEMPLATES.map(item => <label key={item.id} className={`invoice-print__choice ${template === item.id ? 'is-selected' : ''}`}>
           <input type="radio" name={`invoice-template-${invoiceId}`} value={item.id} checked={template === item.id}
-            onChange={() => { setTemplate(item.id); localStorage.setItem('billflow.invoice-template', item.id); }} />
+            onChange={() => { setTemplate(item.id); void savePreference('billflow.invoice-template', item.id).catch(() => toast.error('Print preference could not be saved.')); }} />
           <span className={`invoice-print__thumbnail invoice-print__thumbnail--${item.id}`} aria-hidden="true">
             {item.id === 'thermal' ? <ReceiptText size={25} /> : <FileText size={25} />}
           </span>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api, clearTokens, downloadFile } from '../api/client';
 import { isTauri } from '../tauri';
+import { flushWorkspace } from '../workspace';
 import { Button, Card, CardHeader, ConfirmDialog, useToast } from './UI';
 
 export function DesktopData() {
@@ -11,8 +12,7 @@ export function DesktopData() {
   async function backup() {
     setBusy(true);
     try {
-      const values = Object.fromEntries(Object.keys(localStorage).filter(key => !['bf_access_token', 'bf_refresh_token'].includes(key)).map(key => [key, localStorage.getItem(key)!]));
-      await api.post('/desktop/preferences', { values });
+      await flushWorkspace();
       await downloadFile('/desktop/backup', 'billflow-backup.sqlite3');
     }
     catch (cause) { if (String(cause) !== 'Cancelled') toast.error(String(cause)); }

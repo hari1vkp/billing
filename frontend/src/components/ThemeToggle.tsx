@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
+import { savePreference } from '../workspace';
+import { useToast } from './UI';
 
 const key = 'billflow.color-theme';
 type Theme = 'light' | 'dark';
@@ -18,17 +20,14 @@ export function initializeTheme() {
 }
 
 export function ThemeToggle() {
+  const toast = useToast();
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
 
   function toggle() {
     const theme: Theme = dark ? 'light' : 'dark';
     applyTheme(theme);
     setDark(!dark);
-    try {
-      localStorage.setItem(key, theme);
-    } catch {
-      // The selected theme still works while this page is open.
-    }
+    void savePreference(key, theme).catch(() => toast.error('The theme could not be saved.'));
   }
 
   return (
