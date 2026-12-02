@@ -152,7 +152,23 @@
       "isolated_data": true
     },
     "backend": "Unchanged; earlier full-suite/package evidence retained under its original package hash",
-    "installation": "Awaiting administrator password to install the verified package"
+    "installation": "Awaiting administrator password to install the verified package",
+    "native_offline_recheck_2026_12_02": {
+      "native_app": true,
+      "isolated_data": true,
+      "indexeddb_preferred_over_stale_localstorage": true,
+      "legacy_keys_removed_after_commit": true,
+      "atomic_resume_and_hold": true,
+      "cart_progress_preferences_survive_complete_browser_storage_clear_and_login": true,
+      "legacy_getting_started_logo_migrates_to_settings": true,
+      "settings_logo_removal_and_upload_sync_to_getting_started": true
+    },
+    "branding_backend_recheck": {
+      "passed": 6,
+      "seconds": 1.002,
+      "command": "PYTHONPATH=backend backend/.venv/bin/python -m unittest backend.tests.test_invoice_documents -v"
+    },
+    "installed_build_check": "Installed executable differs from the verified updated package; previous installation was not completed because the administrator password was not provided."
   },
   "durable_workspace": {
     "date": "2026-12-02",

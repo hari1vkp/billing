@@ -292,3 +292,14 @@ A cart is durable once the UI reports “Draft saved”; an in-flight keystroke 
 power loss is not guaranteed. Windows runtime, physical reboot/power loss and
 physical printing were not tested for this follow-up. PostgreSQL uses the same
 API/model path but was not exercised on a running server.
+
+
+Logo-sync native recheck (December 2): the workspace scenario now seeds the old
+Getting Started-only logo and verifies its normalized database value is rendered
+identically in Settings and Getting Started. It removes the logo in Settings,
+saves and reloads Getting Started, then uploads a PNG through the real native
+file input, saves, and verifies Getting Started again. The offline native run
+passed, along with six invoice/branding tests and the logo migration regression
+script. The reported screenshots match the older installed build; its executable
+differs from the tested replacement. No additional application implementation
+was necessary for this recheck.
