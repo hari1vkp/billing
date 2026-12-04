@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.customer import Customer, CustomerInteraction
+from app.models.credit_note import CreditNote
 from app.models.invoice import Invoice
 from app.models.payment import Payment
 from app.repositories.customer_repo import CustomerRepository
@@ -106,16 +107,20 @@ def get_ledger(db: Session, business_id: str, customer_id: str) -> CustomerLedge
             "method": payment.method, "reference": payment.reference,
         }))
 
+    for note in db.scalars(select(CreditNote).where(CreditNote.business_id==business_id, CreditNote.invoice_id.in_(invoice_by_id))):
+        source = invoice_by_id[note.invoice_id]
+        events.append((note.issue_date, note.created_at, 2, note.id, {'kind':'credit_note','description':'Credit note '+note.number,'invoice_id':source.id,'invoice_number':source.invoice_number,'amount':Decimal(str(note.total)),'reference':note.number}))
+
     open_invoices = []
     total_billed = total_paid = outstanding = Decimal("0")
     for invoice in invoices:
-        total = Decimal(str(invoice.total_amount))
+        total = Decimal(str(invoice.total_amount)) - Decimal(str(invoice.credited_amount or 0))
         paid = Decimal(str(invoice.paid_amount))
         total_billed += total
         total_paid += recorded_by_invoice[invoice.id]
         events.append((invoice.issue_date, invoice.created_at, 0, invoice.id, {
             "kind": "invoice", "description": f"Invoice {invoice.invoice_number}",
-            "invoice_id": invoice.id, "invoice_number": invoice.invoice_number, "amount": total,
+            "invoice_id": invoice.id, "invoice_number": invoice.invoice_number, "amount": Decimal(str(invoice.total_amount)),
         }))
         # Some imported paid invoices store only a settled amount. Represent
         # that opening credit without inventing a Cash or UPI transaction.

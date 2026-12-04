@@ -237,7 +237,7 @@ export interface InvoiceListItem {
 export interface CustomerLedgerEntry {
   id: string;
   date: string;
-  kind: 'invoice' | 'payment';
+  kind: 'invoice' | 'payment' | 'credit_note';
   description: string;
   invoice_id: string;
   invoice_number: string;
@@ -298,6 +298,7 @@ export interface Invoice {
   payment_status?: InvoicePaymentStatus;
   notes?: string | null;
   stock_adjusted?: boolean;
+  credited_amount?: number;
   public_token: string;
   transaction_ref?: string | null;
   created_at: string;
@@ -508,6 +509,7 @@ export interface PublicPayment {
 }
 
 export interface PublicInvoice {
+  credited_amount?: number;
   invoice_number: string;
   issue_date: string;
   due_date?: string | null;

@@ -65,7 +65,7 @@ export function PublicPayment() {
         if (!active) return;
         setInvoice(invoiceResult);
         setQr(qrResult);
-        setAmount(String(invoiceResult.balance_amount || invoiceResult.total_amount));
+        setAmount(String(invoiceResult.balance_amount));
       } catch (err) {
         if (active) {
           setError(err instanceof Error ? err.message : 'This payment link is not available.');
@@ -150,7 +150,7 @@ export function PublicPayment() {
         <p>Invoice {invoice.invoice_number} · {formatDate(invoice.issue_date)}</p>
         <div className="public-hero__amount">
           <span>Amount due</span>
-          <strong>{money(invoice.balance_amount || invoice.total_amount, currency)}</strong>
+          <strong>{money(invoice.balance_amount, currency)}</strong>
           <StatusBadge status={invoice.status} />
         </div>
       </div>
@@ -189,6 +189,7 @@ export function PublicPayment() {
           </div>
           <div className="totals-panel totals-panel--compact">
             <div className="totals-row"><span>Invoice total</span><strong>{money(invoice.total_amount, currency)}</strong></div>
+            {!!invoice.credited_amount && <div className="totals-row"><span>Credit notes</span><strong>−{money(invoice.credited_amount,currency)}</strong></div>}
             <div className="totals-row"><span>Already paid</span><strong className="text-success">{money(invoice.paid_amount, currency)}</strong></div>
             <div className="totals-row totals-row--total"><span>Balance due</span><strong>{money(invoice.balance_amount, currency)}</strong></div>
           </div>

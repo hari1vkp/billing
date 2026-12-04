@@ -1,3 +1,4 @@
+import { RecoverySettings, StaffPasswordReset } from '../components/AccountRecovery';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   KeyRound,
@@ -38,7 +39,7 @@ import { DesktopData } from '../components/DesktopData';
 import { LogoUpload } from '../onboarding/LogoUpload';
 
 export function Settings() {
-  const { user, business, setBusiness } = useAuth();
+  const { user, business, setBusiness, logout } = useAuth();
   const toast = useToast();
   const isOwner = user?.role === 'owner';
   const [form, setForm] = useState<BusinessUpdate>({});
@@ -182,6 +183,7 @@ export function Settings() {
       });
       toast.success(result.message || 'Password changed successfully.');
       setPasswordForm({ current: '', next: '', confirm: '' });
+      await logout();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not change password.');
     } finally {
@@ -378,6 +380,7 @@ export function Settings() {
                     <td><Badge tone={member.is_active ? 'success' : 'neutral'} dot>{member.is_active ? 'Active' : 'Inactive'}</Badge></td>
                     <td>{formatDate(member.created_at)}</td>
                     <td>
+                      {isOwner && member.role==='staff' && <StaffPasswordReset id={member.id} name={member.full_name} />}
                       {isOwner && member.id !== user?.id && member.is_active && (
                         <button type="button" className="icon-btn icon-btn--danger" title="Deactivate user"
                           onClick={() => setRemoveTarget(member)}>
@@ -397,6 +400,7 @@ export function Settings() {
         )}
       </Card>
 
+      {isOwner && <RecoverySettings />}
       <Card className="password-card">
         <CardHeader title="Change password" subtitle="Keep your account secure" />
         <form onSubmit={changePassword} className="form-stack form-stack--narrow">

@@ -44,8 +44,10 @@ def _issue_tokens(
     user_agent: str | None = None,
     ip_address: str | None = None,
 ) -> TokenResponse:
+    from app.services.account_security import state
+    account_state=state(db,user.id)
     access = security.create_access_token(
-        user.id, extra_claims={"bid": user.business_id, "role": user.role}
+        user.id, extra_claims={"bid": user.business_id, "role": user.role, "sv": account_state.session_version if account_state else 0}
     )
     refresh_raw, expires_at = security.create_refresh_token(user.id)
     token_hash = security.hash_token(refresh_raw)
@@ -254,4 +256,5 @@ def change_password(db: Session, user: User, current: str, new: str) -> None:
         raise AuthError("Current password is incorrect")
     user.hashed_password = security.hash_password(new)
     db.flush()
-    logout_all(db, user.id)
+    from app.services.account_security import invalidate
+    invalidate(db,user)

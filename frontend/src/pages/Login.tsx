@@ -1,3 +1,4 @@
+import { OfflineRecovery } from '../components/AccountRecovery';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import {
@@ -163,6 +164,7 @@ export function Login() {
             </Button>
           </form>
 
+          <OfflineRecovery />
           <GoogleButton disabled={submitting} onError={setError} onBusyChange={setGoogleBusy} />
           <p className="onb-signin">New to BillFlow? <Link to="/register">Create an account</Link></p>
 

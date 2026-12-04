@@ -40,6 +40,8 @@ app.include_router(api_router)
 app.include_router(display_ws_router)
 
 if settings.DESKTOP_MODE:
+    from app.api.automatic_backup import router as backup_router
+    app.include_router(backup_router,prefix=settings.API_PREFIX)
     from app.api.desktop import router as desktop_router
     app.include_router(desktop_router, prefix=settings.API_PREFIX)
 
@@ -65,6 +67,11 @@ if settings.DESKTOP_MODE:
 def on_startup() -> None:
     if not settings.DESKTOP_MODE:
         run_migrations(engine)
+    if settings.DESKTOP_MODE:
+        from app.services.backup_service import BackupWorker
+        from app.core.database import SessionLocal
+        app.state.backup_worker=BackupWorker(engine,SessionLocal,settings.DESKTOP_DATA_DIR)
+        app.state.backup_worker.start()
     logger.info("Database schema ready")
 
 
@@ -94,3 +101,9 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
         status_code=500,
         content={"detail": "An unexpected error occurred. Please try again."},
     )
+
+
+@app.on_event('shutdown')
+def stop_backup_worker():
+    if settings.DESKTOP_MODE and hasattr(app.state,'backup_worker'):
+        app.state.backup_worker.stop()

@@ -66,6 +66,9 @@ def _summary(invoice, show_tax):
         rows.append(("Discounts", "- " + _number(invoice.discount_amount)))
     if show_tax and invoice.tax_amount:
         rows.append(("GST", _number(invoice.tax_amount)))
+    credit=getattr(invoice,"credited_amount",0) or 0
+    if credit:
+        rows.extend([("Credit notes", "- "+_number(credit)),("Net sale",_number(invoice.total_amount-credit))])
     return rows
 
 
@@ -74,6 +77,8 @@ def _payments(invoice, payments):
     confirmed = sorted((p for p in (payments or []) if p.status == "confirmed"), key=lambda p: (p.payment_date or p.created_at.date(), p.created_at, p.id))
     for p in confirmed:
         label = {"cash": "Cash received", "upi": "UPI payment", "bank_transfer": "Bank transfer", "card": "Card payment"}.get(p.method, p.method.replace("_", " ").title())
+        if p.amount >= 0 and p.method=="other" and (p.extra_data or {}).get("credit_note_id"): label="Exchange credit applied"
+        if p.amount < 0: label = "Credit transferred" if p.method=="other" else "Refund paid ("+p.method.replace("_"," ")+")"
         reference = p.reference or ""
         if p.method == "cash" or reference in {invoice.invoice_number, getattr(invoice, "transaction_ref", None)} or re.fullmatch(r"POS-[\dA-Fa-f-]{10,36}", reference):
             reference = ""
@@ -225,7 +230,8 @@ def generate_invoice_pdf(invoice, business, customer, payments=None, template: I
     story += [Spacer(1, 5), items, Spacer(1, 8)]
     summary_width = width if thermal else width * 0.52
     summary = [[p(label, small), p(value, right)] for label, value in _summary(invoice, show_tax)]
-    summary.append([p(f"<b>Total ({currency})</b>", body), p(_number(invoice.total_amount), total)])
+    total_label="Original total" if getattr(invoice,"credited_amount",0) else "Total"
+    summary.append([p(f"<b>{total_label} ({currency})</b>", body), p(_number(invoice.total_amount), total)])
     totals = table(summary, [summary_width * 0.52, summary_width * 0.48], padding=4 if not thermal else 0)
     totals.setStyle(TableStyle([("LINEABOVE", (0, -1), (-1, -1), 0.8, colors.HexColor(accent)), ("TOPPADDING", (0, -1), (-1, -1), 4 if thermal else 7), ("BOTTOMPADDING", (0, -1), (-1, -1), 4 if thermal else 7)]))
     if not thermal:
@@ -315,7 +321,8 @@ def generate_invoice_html(invoice, business, customer, payments=None, template: 
         else:
             rows.append(f'<tr><td>{index}</td><td>{escape(item.description)}' + (f'<small>{escape(detail)}</small>' if detail else '') + f'</td><td>{_quantity(item.quantity)}</td><td>{_number(item.unit_price)}</td>' + (f'<td>{_number(item.discount_amount)}</td>' if discounted else '') + f'<td><b>{_number(item.line_total)}</b></td></tr>')
     summary = ''.join(f'<div><span>{label}</span><span>{value}</span></div>' for label, value in _summary(invoice, show_tax))
-    summary += f'<div class="grand"><b>Total ({currency})</b><strong>{_number(invoice.total_amount)}</strong></div>'
+    total_label="Original total" if getattr(invoice,"credited_amount",0) else "Total"
+    summary += f'<div class="grand"><b>{total_label} ({currency})</b><strong>{_number(invoice.total_amount)}</strong></div>'
     paid = []
     for label, amount, reference, day in _payments(invoice, payments):
         extra = f'<small>{escape(day)}</small>' if day and not thermal else ''

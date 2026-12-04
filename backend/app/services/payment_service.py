@@ -71,7 +71,11 @@ def adjust_stock_for_invoice(
         )
         if product and product.track_inventory and not product.is_service:
             before = float(product.stock)
-            change = -float(item.quantity)
+            from app.models.credit_note import CreditNoteItem
+            from sqlalchemy import func
+            returned=db.scalar(select(func.coalesce(func.sum(CreditNoteItem.quantity),0)).where(CreditNoteItem.invoice_item_id==item.id))
+            change = -float(Decimal(str(item.quantity))-Decimal(str(returned)))
+            if not change:continue
             after = before + change
             product.stock = after
             inventory_service.record_movement(
@@ -119,7 +123,7 @@ def _confirm(
         raise PaymentError("Invoice or payment is no longer available for confirmation")
     already_paid = Decimal(str(invoice.paid_amount or 0))
     amount = Decimal(str(payment.amount))
-    invoice_total = Decimal(str(invoice.total_amount))
+    invoice_total = Decimal(str(invoice.total_amount)) - Decimal(str(invoice.credited_amount or 0))
     if already_paid + amount > invoice_total:
         raise PaymentError(f"Amount cannot exceed the outstanding balance of {invoice_total - already_paid:.2f}")
 
@@ -307,6 +311,10 @@ def confirm_payment(
 
 def fail_payment(db, business_id, payment_id) -> Payment:
     payment = get_payment(db, business_id, payment_id)
+    if payment.status == "failed":
+        return payment
+    if payment.status not in ("pending", "submitted"):
+        raise PaymentError("Only unconfirmed payment declarations can be marked failed.")
     payment.status = "failed"
     db.flush()
     audit_service.log_activity(
@@ -326,6 +334,8 @@ def refund_payment(db, business_id, payment_id, user_id) -> Payment:
     payment = get_payment(db, business_id, payment_id)
     invoice = InvoiceRepository(db).lock_for_update(business_id, payment.invoice_id)
     db.refresh(payment)
+    if invoice and (invoice.credited_amount or payment.amount <= 0 or (payment.extra_data or {}).get("credit_note_id")):
+        raise PaymentError("Use the credit-note settlement workflow for return and exchange entries.")
     if not invoice or payment.status != "confirmed":
         raise PaymentError("Only confirmed payments can be refunded")
     invoice.paid_amount = invoice_service.money(
@@ -335,6 +345,9 @@ def refund_payment(db, business_id, payment_id, user_id) -> Payment:
         max(float(invoice.total_amount) - float(invoice.paid_amount), 0)
     )
     invoice_service.recompute_status(invoice)
+    if payment.method == "cash":
+        from app.services import shift_service
+        shift_service.add_movement(db,business_id,user_id,payment.amount,"Payment refund","cash_out","refund")
     payment.status = "refunded"
     payment.confirmed_by = user_id
     db.flush()
@@ -363,7 +376,7 @@ def submit_public_payment(db, public_token: str, data: PublicPaymentSubmit) -> P
         raise NotFoundError("Invoice is not available for payment")
     if invoice.status == "paid":
         raise PaymentError("This invoice has already been paid")
-    balance = float(invoice.balance_amount or invoice.total_amount)
+    balance = float(invoice.balance_amount)
     if float(data.amount) > balance + 0.01:
         raise PaymentError(f"Amount cannot exceed the outstanding balance of {balance:.2f}")
 

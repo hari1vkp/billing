@@ -85,7 +85,7 @@ class CustomerRepository(BaseRepository[Customer]):
     def stats(self, business_id: str, customer_id: str) -> dict:
         inv = self.db.execute(
             select(
-                func.coalesce(func.sum(Invoice.total_amount), 0),
+                func.coalesce(func.sum(Invoice.total_amount - Invoice.credited_amount), 0),
                 func.count(Invoice.id),
                 func.coalesce(func.sum(Invoice.balance_amount), 0),
                 func.max(Invoice.issue_date),

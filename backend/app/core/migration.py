@@ -96,6 +96,9 @@ def run_migrations(engine: Engine) -> None:
 
         if "invoices" in credit_columns:
             inv_columns = credit_columns["invoices"]
+            if "credited_amount" not in inv_columns:
+                kind = "BIGINT" if engine.dialect.name == "sqlite" else "NUMERIC(14,2)"
+                conn.execute(text(f"ALTER TABLE invoices ADD COLUMN credited_amount {kind} NOT NULL DEFAULT 0"))
             if "payment_status" not in inv_columns:
                 logger.info("Migration: adding invoices.payment_status")
                 conn.execute(

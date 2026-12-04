@@ -1,3 +1,4 @@
+import { InvoiceReturns } from '../components/InvoiceReturns';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import {
@@ -584,6 +585,7 @@ function InvoiceDetail({
         width={620}
         footer={
           <div className="drawer-actions">
+            <InvoiceReturns invoice={invoice} currency={currency} onChanged={async()=>{await load();onChanged();}} />
             <Button variant="secondary" size="sm" icon={<Printer size={15} />}
               onClick={() => setPrintOpen(true)}>
               Print / PDF
@@ -698,7 +700,9 @@ function InvoiceDetail({
             <div className="totals-row"><span>Subtotal</span><strong>{money(invoice.subtotal, currency)}</strong></div>
             <div className="totals-row"><span>Discount</span><strong>− {money(invoice.discount_amount, currency)}</strong></div>
             {chargeGst && <div className="totals-row"><span>GST</span><strong>{money(invoice.tax_amount, currency)}</strong></div>}
-            <div className="totals-row totals-row--total"><span>Total</span><strong>{money(invoice.total_amount, currency)}</strong></div>
+            {!!invoice.credited_amount && <div className="totals-row"><span>Credit notes</span><strong>−{money(invoice.credited_amount,currency)}</strong></div>}
+            <div className="totals-row totals-row--total"><span>Original total</span><strong>{money(invoice.total_amount, currency)}</strong></div>
+            {!!invoice.credited_amount && <div className="totals-row"><span>Net sale after returns</span><strong>{money(invoice.total_amount-invoice.credited_amount,currency)}</strong></div>}
             <div className="totals-row"><span>Paid</span><strong className="text-success">{money(invoice.paid_amount, currency)}</strong></div>
           </div>
           {invoice.notes && <p className="detail-notes">{invoice.notes}</p>}

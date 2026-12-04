@@ -1,3 +1,4 @@
+import { AutomaticBackup } from './AutomaticBackup';
 import { useState } from 'react';
 import { api, clearTokens, downloadFile } from '../api/client';
 import { isTauri } from '../tauri';
@@ -48,6 +49,7 @@ export function DesktopData() {
   return <Card>
     <CardHeader title="Local backups" subtitle="Your invoices and business records stay on this computer." />
     <p>Save a backup to another drive regularly. Restoring replaces local records and signs you out. A recovery copy is kept before restoration.</p>
+    <AutomaticBackup />
     <Button onClick={() => void backup()} disabled={busy}>Save backup</Button>
     <label className="field">Restore from backup
       <input type="file" accept=".sqlite3,.db" disabled={busy} onChange={event => {
@@ -55,7 +57,7 @@ export function DesktopData() {
       }} />
     </label>
     <ConfirmDialog open={Boolean(file)} title="Restore local backup?"
-      description="This replaces the records on this computer. Sign in using the owner account in the backup afterward."
+      description="This replaces the records on this computer. Sign in using the owner account in the backup afterward. Recovery keys are invalidated; generate a new key after restoring."
       confirmLabel="Restore backup" loading={busy} onConfirm={() => void restore()} onClose={() => setFile(null)} />
   </Card>;
 }

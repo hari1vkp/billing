@@ -39,6 +39,8 @@ class Invoice(BaseModel):
         index=True,
     )
 
+    credited_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0, server_default="0", nullable=False)
+
     # Amounts (all in business currency)
     subtotal: Mapped[float] = mapped_column(Numeric(14, 2), default=0, nullable=False)
     discount_percent: Mapped[float] = mapped_column(

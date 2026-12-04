@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, require_owner
 from app.models.user import User
 from app.schemas.common import Paginated
 from app.schemas.payment import ConfirmPaymentRequest, PaymentCreate, PaymentOut
@@ -87,12 +87,14 @@ def fail_payment(
         return payment_service.fail_payment(db, user.business_id, payment_id)
     except payment_service.NotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+    except payment_service.PaymentError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @router.post("/{payment_id}/refund", response_model=PaymentOut)
 def refund_payment(
     payment_id: str,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_owner),
     db: Session = Depends(get_db),
 ):
     try:

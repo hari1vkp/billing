@@ -53,6 +53,102 @@ class DesktopTests(unittest.TestCase):
         self.client.headers["Authorization"] = "Bearer " + response["access_token"]
         return response
 
+    def test_returns_backup_and_offline_recovery_release_flow(self):
+        session=self.register()
+        self.request('POST','business/users',json={'full_name':'Cashier','email':'cashier@example.com','password':'Cashier@1234','role':'staff'})
+        staff=self.request('POST','auth/login',json={'email':'cashier@example.com','password':'Cashier@1234'}).json()
+        staff_headers={'Authorization':'Bearer '+staff['access_token']}
+        staff_id=staff['user']['id']
+        self.assertEqual(self.client.post('auth/staff/'+staff_id+'/reset-password',json={'current_password':'wrong','new_password':'NewCashier@1234'}).status_code,403)
+        self.request('POST','auth/staff/'+staff_id+'/reset-password',json={'current_password':'Offline@1234','new_password':'NewCashier@1234'})
+        self.assertEqual(self.client.get('auth/me',headers=staff_headers).status_code,401)
+        self.assertEqual(self.client.post('auth/login',json={'email':'cashier@example.com','password':'Cashier@1234'}).status_code,401)
+        active_staff=self.request('POST','auth/login',json={'email':'cashier@example.com','password':'NewCashier@1234'}).json()
+        staff_headers={'Authorization':'Bearer '+active_staff['access_token']}
+
+        self.assertEqual(self.client.get('desktop/automatic-backup',headers=staff_headers).status_code,403)
+        self.assertEqual(self.client.post('auth/recovery-key',json={'current_password':'Cashier@1234'},headers=staff_headers).status_code,403)
+        self.assertEqual(self.client.get('invoices/no-such-id/credit-notes',headers=staff_headers).status_code,403)
+        product=self.request('POST','products',json={'name':'Release return item','price':100,'stock':5}).json()
+        sale=self.request('POST','pos/checkout',json={'items':[{'product_id':product['id'],'quantity':2}],'method':'cash','checkout_key':str(uuid4())}).json()['invoice']
+        self.request('POST','shifts/open',json={'amount':200})
+        payload={'request_key':str(uuid4()),'reason':'Customer return','items':[{'invoice_item_id':sale['items'][0]['id'],'quantity':1,'restock':True}]}
+        note=self.request('POST','invoices/'+sale['id']+'/returns',json=payload).json()
+        self.assertEqual(self.request('POST','invoices/'+sale['id']+'/returns',json=payload).json()['id'],note['id'])
+        refund={'request_key':str(uuid4()),'amount':40,'method':'cash'}
+        self.request('POST','credit-notes/'+note['id']+'/settle',json=refund)
+        self.assertEqual(self.request('GET','products/'+product['id']).json()['stock'],4)
+        self.assertTrue(self.request('GET','credit-notes/'+note['id']+'/pdf').content.startswith(b'%PDF'))
+        self.assertEqual(self.request('GET','shifts/current').json()['cash_out'],40)
+        replacement=self.request('POST','products',json={'name':'Replacement item','price':80,'stock':3}).json()
+        exchange={'request_key':str(uuid4()),'amount':60,'method':'exchange','replacement_expected_total':80,'replacement':{'items':[{'product_id':replacement['id'],'quantity':1}]},'replacement_payments':[{'method':'cash','amount':20}]}
+        self.assertEqual(self.client.post('credit-notes/'+note['id']+'/settle',json={**exchange,'replacement_expected_total':1}).status_code,400)
+        self.assertEqual(self.request('GET','products/'+replacement['id']).json()['stock'],3)
+        completed=self.request('POST','credit-notes/'+note['id']+'/settle',json=exchange).json()
+        replacement_invoice=self.request('GET','invoices/'+completed['replacement_invoice_id']).json()
+        self.assertEqual(replacement_invoice['balance_amount'],0)
+        for payment in self.request('GET','invoices/'+sale['id']+'/payments').json():
+            self.assertEqual(self.client.post('payments/'+payment['id']+'/fail').status_code,400)
+        transfer=next(p for p in self.request('GET','invoices/'+completed['replacement_invoice_id']+'/payments').json() if p['method']=='other')
+        self.assertEqual(self.client.post('payments/'+transfer['id']+'/refund').status_code,400)
+
+        self.assertEqual(self.request('GET','products/'+replacement['id']).json()['stock'],2)
+        self.assertEqual(self.request('GET','shifts/current').json()['cash_sales'],20)
+        self.assertEqual(self.request('POST','credit-notes/'+note['id']+'/settle',json=exchange).json(),completed)
+
+        self.assertEqual(self.client.patch('invoices/'+sale['id']+'/status',json={'status':'cancelled'}).status_code,400)
+        destination=str(Path(self.directory.name)/'scheduled-backups')
+        self.request('PATCH','desktop/automatic-backup',json={'enabled':True,'directory':destination,'interval_hours':24,'retain':2})
+        result=self.request('POST','desktop/automatic-backup/run').json()
+        self.assertIsNone(result['last_error']);self.assertTrue(Path(result['last_file']).exists())
+        raw=self.request('POST','auth/recovery-key',json={'current_password':'Offline@1234'}).json()['recovery_key']
+        backup=self.request('GET','desktop/backup').content
+        malformed=Path(self.directory.name)/'inconsistent-credit.sqlite3';malformed.write_bytes(backup)
+        with closing(sqlite3.connect(malformed)) as invalid,invalid:
+            invalid.execute('UPDATE credit_note_items SET amount=amount+1')
+        self.assertEqual(self.client.post('desktop/restore',files={'file':('bad-credit.sqlite3',malformed.read_bytes())}).status_code,400)
+        self.assertEqual(self.request('GET','invoices/'+sale['id']).json()['credited_amount'],100)
+        self.request('POST','auth/recover-offline',json={'email':'owner@example.com','recovery_key':raw,'new_password':'Recovered@1234'})
+        self.assertEqual(self.client.get('auth/me').status_code,401)
+        new=self.request('POST','auth/login',json={'email':'owner@example.com','password':'Recovered@1234'}).json()
+        self.client.headers['Authorization']='Bearer '+new['access_token']
+        self.assertEqual(self.client.post('auth/recover-offline',json={'email':'owner@example.com','recovery_key':raw,'new_password':'Another@1234'}).status_code,400)
+        self.stop();self.start()
+        new=self.request('POST','auth/login',json={'email':'owner@example.com','password':'Recovered@1234'}).json()
+        self.client.headers['Authorization']='Bearer '+new['access_token']
+        self.assertEqual(len(self.request('GET','invoices/'+sale['id']+'/credit-notes').json()),1)
+        self.request('POST','desktop/restore',files={'file':('critical.sqlite3',backup)})
+        new=self.request('POST','auth/login',json={'email':'owner@example.com','password':'Offline@1234'}).json()
+        self.client.headers['Authorization']='Bearer '+new['access_token']
+        self.assertEqual(self.request('GET','auth/recovery-key').json()['configured'],False)
+        self.assertEqual(self.request('GET','invoices/'+sale['id']).json()['credited_amount'],100)
+        def competing_return(_):
+            competing={**payload,'request_key':str(uuid4())}
+            return self.client.post('invoices/'+sale['id']+'/returns',json=competing).status_code
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+            self.assertEqual(sorted(executor.map(competing_return,range(2))),[200,409])
+        self.assertEqual(self.request('GET','products/'+product['id']).json()['stock'],5)
+
+
+    def test_restore_v1_backup_adds_security_and_credit_schema_without_repricing(self):
+        self.register()
+        product=self.request('POST','products',json={'name':'Historical item','price':99.95,'stock':5}).json()
+        sale=self.request('POST','pos/checkout',json={'items':[{'product_id':product['id'],'quantity':1}],'method':'cash','checkout_key':str(uuid4())}).json()['invoice']
+        previous=Path(self.directory.name)/'previous-v1.sqlite3'
+        previous.write_bytes(self.request('GET','desktop/backup').content)
+        with closing(sqlite3.connect(previous)) as db,db:
+            for table in ('credit_settlements','credit_note_items','credit_notes','account_security','desktop_settings'):
+                db.execute('DROP TABLE '+table)
+            db.execute('ALTER TABLE invoices DROP COLUMN credited_amount')
+            db.execute('PRAGMA user_version=1')
+        self.request('POST','desktop/restore',files={'file':('previous.sqlite3',previous.read_bytes())})
+        session=self.request('POST','auth/login',json={'email':'owner@example.com','password':'Offline@1234'}).json()
+        self.client.headers['Authorization']='Bearer '+session['access_token']
+        restored=self.request('GET','invoices/'+sale['id']).json()
+        self.assertEqual(restored['total_amount'],99.95);self.assertEqual(restored['paid_amount'],99.95);self.assertEqual(restored['credited_amount'],0)
+        self.assertEqual(self.request('GET','products/'+product['id']).json()['stock'],4)
+        self.assertEqual(self.request('GET','invoices/'+sale['id']+'/credit-notes').json(),[])
+
     def test_refresh_reuse_revokes_the_rotated_session(self):
         session = self.register()
         rotated = self.request("POST", "auth/refresh", json={"refresh_token": session["refresh_token"]}).json()
@@ -100,6 +196,7 @@ class DesktopTests(unittest.TestCase):
         old.write_bytes(backup)
         with closing(sqlite3.connect(old)) as db, db:
             db.execute('DROP TABLE workspace_state')
+            db.execute('PRAGMA user_version=1')
         self.request('POST', 'desktop/restore', files={'file': ('older.sqlite3', old.read_bytes())})
         session = self.request('POST', 'auth/login', json={'email': 'owner@example.com', 'password': 'Offline@1234'}).json()
         self.client.headers['Authorization'] = 'Bearer ' + session['access_token']
@@ -173,7 +270,7 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(invalid.status_code, 400)
         self.assertEqual(self.request("GET", "products").json()["total"], 2)
         corrupted = Path(self.directory.name) / "invalid-backup.sqlite3"
-        for statement in ("PRAGMA user_version=2", "UPDATE invoices SET total_amount='invalid'"):
+        for statement in ("PRAGMA user_version=999", "UPDATE invoices SET total_amount='invalid'"):
             corrupted.write_bytes(backup)
             with closing(sqlite3.connect(corrupted)) as connection, connection:
                 connection.execute(statement)

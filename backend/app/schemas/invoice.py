@@ -94,6 +94,7 @@ class InvoiceOut(ORMModel):
     taxable_amount: float
     tax_amount: float
     total_amount: float
+    credited_amount: float = 0
     paid_amount: float
     balance_amount: float
     # Canonical payment state, independent of the document `status`.
@@ -124,6 +125,7 @@ class InvoiceListItem(ORMModel):
     status: str
     pricing_mode: str = "retail"
     total_amount: float
+    credited_amount: float = 0
     paid_amount: float
     balance_amount: float
     payment_status: str = "unpaid"

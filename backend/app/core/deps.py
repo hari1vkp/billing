@@ -32,6 +32,10 @@ def get_current_user(
     user = db.get(User, payload.get("sub"))
     if not user or not user.is_active:
         raise HTTPException(status_code=401, detail="User not found or inactive")
+    from app.services.account_security import state
+    account_state=state(db,user.id)
+    if payload.get("sv",0)!=(account_state.session_version if account_state else 0):
+        raise HTTPException(status_code=401,detail="Session revoked; sign in again.")
     return user
 
 

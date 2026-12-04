@@ -72,7 +72,7 @@ class CustomerOut(ORMModel):
 class CustomerLedgerEntry(ORMModel):
     id: str
     date: date
-    kind: Literal["invoice", "payment"]
+    kind: Literal["invoice", "payment", "credit_note"]
     description: str
     invoice_id: str
     invoice_number: str

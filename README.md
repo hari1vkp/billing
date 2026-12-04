@@ -41,6 +41,13 @@ web deployment continues to use PostgreSQL.
   conversion through the existing inventory flow.
 - **Customers & analytics** — profiles and purchase history, sales trends,
   collections, growth, payment-method breakdown and CSV reports.
+- **Returns and credit notes** — owner-authorized item returns, partial refunds,
+  exchanges with additional payments, optional restocking and branded credit-note
+  PDFs. Original invoice amounts remain unchanged; reversals are separate records.
+- **Automatic local backups** — configurable folder, interval and retention,
+  verified snapshots, last-success/error status and overdue catch-up at launch.
+- **Offline account recovery** — a saved, single-use owner recovery key; only its
+  hash is stored. Owners can also reset staff passwords and revoke old sessions.
 - **Payments & audit** — cash/UPI confirmation, UPI QR with amount and
   transaction reference, roles (owner/staff) and an activity log.
 
@@ -85,7 +92,8 @@ npm run tauri:build     # installers in target/release/bundle/
 See the [Linux build](linux-app/README.md), [Windows build](windows-app/README.md)
 and their packaging notes. Tauri uses WebKit2GTK on Linux and WebView2 on
 Windows. Python and offline OCR resources are bundled; Node and Chromium are not.
-See [implementation results and release limitations](docs/audit/IMPLEMENTATION.md).
+See [implementation results and release limitations](docs/audit/IMPLEMENTATION.md)
+and [the 1.1 operating guide and acceptance gates](docs/audit/RELEASE_1_1.md).
 
 ## Product Discovery MCP server
 

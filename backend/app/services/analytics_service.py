@@ -6,6 +6,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
+from app.models.credit_note import CreditNote
 from app.models.customer import Customer
 from app.models.invoice import Invoice
 from app.models.payment import Payment
@@ -43,7 +44,10 @@ def _sales_sum(db, business_id, start: date | None, end: date | None) -> float:
         stmt = stmt.where(Invoice.issue_date >= start)
     if end:
         stmt = stmt.where(Invoice.issue_date <= end)
-    return _f(db.execute(stmt).scalar_one())
+    credits=select(func.coalesce(func.sum(CreditNote.total),0)).where(CreditNote.business_id==business_id)
+    if start:credits=credits.where(CreditNote.issue_date>=start)
+    if end:credits=credits.where(CreditNote.issue_date<=end)
+    return _f(db.execute(stmt).scalar_one()-db.scalar(credits))
 
 
 def _invoice_count(db, business_id, start, end) -> int:
@@ -86,7 +90,7 @@ def _month_bounds(d: date) -> tuple[date, date]:
 def build_overview(db: Session, business_id: str) -> OverviewMetrics:
     today = date.today()
     sales = db.scalar(
-        select(func.sum(Invoice.total_amount)).where(
+        select(func.sum(Invoice.total_amount - Invoice.credited_amount)).where(
             Invoice.business_id == business_id,
             Invoice.issue_date == today,
             Invoice.status.in_(("unpaid", "partially_paid", "paid")),
@@ -95,7 +99,8 @@ def build_overview(db: Session, business_id: str) -> OverviewMetrics:
 
     # Invoice lines do not record cost at the time of sale. Return movements
     # only record quantities, so any activity requiring a cost is unvalued.
-    has_unvalued_activity = sales is not None
+    net_sales=_sales_sum(db,business_id,today,today)
+    has_unvalued_activity = sales is not None or net_sales!=0
     if not has_unvalued_activity:
         start = datetime.combine(today, time.min).astimezone(timezone.utc)
         end = datetime.combine(today + timedelta(days=1), time.min).astimezone(timezone.utc)
@@ -112,7 +117,7 @@ def build_overview(db: Session, business_id: str) -> OverviewMetrics:
 
     available, low = ProductRepository(db).stock_overview(business_id)
     return OverviewMetrics(
-        today_sales=_f(sales),
+        today_sales=net_sales,
         today_profit=None if has_unvalued_activity else 0,
         available_stock=available,
         low_stock_products=low,
@@ -239,14 +244,14 @@ def build_analytics(
         select(
             Customer.id,
             Customer.name,
-            func.coalesce(func.sum(Invoice.total_amount), 0),
+            func.coalesce(func.sum(Invoice.total_amount - Invoice.credited_amount), 0),
             func.count(Invoice.id),
             func.coalesce(func.sum(Invoice.balance_amount), 0),
         )
         .join(Invoice, Invoice.customer_id == Customer.id)
         .where(Invoice.business_id == business_id, Invoice.status.in_(("unpaid", "partially_paid", "paid")))
         .group_by(Customer.id, Customer.name)
-        .order_by(func.sum(Invoice.total_amount).desc())
+        .order_by(func.sum(Invoice.total_amount - Invoice.credited_amount).desc())
         .limit(5)
     )
     if from_date:
@@ -370,8 +375,15 @@ def sales_csv_rows(db, business_id, from_date, to_date):
                 _f(invoice.total_amount),
                 _f(invoice.paid_amount),
                 _f(invoice.balance_amount),
+                0,
+                _f(invoice.total_amount),
             ]
         )
+    credits=select(CreditNote,Invoice.invoice_number,Customer.name).join(Invoice,Invoice.id==CreditNote.invoice_id).join(Customer,Customer.id==Invoice.customer_id).where(CreditNote.business_id==business_id)
+    if from_date:credits=credits.where(CreditNote.issue_date>=from_date)
+    if to_date:credits=credits.where(CreditNote.issue_date<=to_date)
+    for note,reference,name in db.execute(credits.order_by(CreditNote.issue_date,CreditNote.id)):
+        out.append([note.number+' / '+reference,str(note.issue_date),name,'credit_note',-_f(note.total-note.tax),0,-_f(note.tax),-_f(note.total),0,0,_f(note.total),-_f(note.total)])
     return out
 
 

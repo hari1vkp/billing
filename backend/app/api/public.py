@@ -76,7 +76,7 @@ def public_qr(token: str, db: Session = Depends(get_db)):
     return {
         "upi_uri": uri,
         "qr_data_url": "data:image/png;base64," + base64.b64encode(png).decode(),
-        "amount": float(invoice.balance_amount or invoice.total_amount),
+        "amount": float(invoice.balance_amount),
         "upi_id": business.upi_id,
         "payee_name": business.upi_name or business.name,
         "currency": business.currency,

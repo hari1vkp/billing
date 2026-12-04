@@ -12,7 +12,7 @@ import threading
 import time
 
 APPLICATION_ID = 0x42464C57
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def prepare(data_dir):

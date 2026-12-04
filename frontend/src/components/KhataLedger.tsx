@@ -22,7 +22,7 @@ function LedgerRow({ entry, currency }: { entry: CustomerLedgerEntry; currency: 
       <td className="num">{formatDate(entry.date)}</td>
       <td className="khata-table__particulars">
         <span className={`khata-table__kind khata-table__kind--${isInvoice ? 'invoice' : 'payment'}`}>
-          {isInvoice ? 'Invoice' : 'Payment'}
+          {isInvoice ? 'Invoice' : entry.kind === 'credit_note' ? 'Credit note' : 'Payment'}
         </span>
         <strong>{entry.description}</strong>
         {entry.invoice_number && <small className="cell-sub mono">{entry.invoice_number}</small>}

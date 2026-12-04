@@ -150,8 +150,10 @@ def recompute_status(invoice: Invoice) -> None:
     if invoice.status == "cancelled":
         return
     paid = Decimal(str(invoice.paid_amount or 0))
-    total = Decimal(str(invoice.total_amount or 0))
-    if paid <= 0:
+    total = Decimal(str(invoice.total_amount or 0)) - Decimal(str(invoice.credited_amount or 0))
+    if total <= 0:
+        invoice.status = invoice.payment_status = "paid"
+    elif paid <= 0:
         invoice.status = "draft" if invoice.status == "draft" else "unpaid"
         invoice.payment_status = "unpaid"
     elif paid >= total:
@@ -351,6 +353,9 @@ def update_invoice(
     ):
         raise ValidationError("Items, pricing and customer cannot change after completing the sale.")
 
+    if invoice.credited_amount:
+        raise ValidationError("Invoices with credit notes cannot be edited. Issue a replacement invoice instead.")
+
     # Use the invoice's original tax profile when editing existing records.
     registered = invoice.gst_registered if invoice.gst_registered is not None else bool(invoice.tax_amount)
     if payload.get("customer_id") and payload["customer_id"] != invoice.customer_id:
@@ -399,6 +404,10 @@ def set_status(
     invoice = repo.get_with_items(business_id, invoice_id)
     if not invoice:
         raise NotFoundError("Invoice not found")
+    if status != invoice.status and (invoice.stock_adjusted or invoice.paid_amount or invoice.credited_amount):
+        raise ValidationError("Completed sales must use Returns / credit notes; cancellation cannot silently reverse stock or payments.")
+    if status != "cancelled" and invoice.status == "cancelled":
+        raise ValidationError("Cancelled invoices cannot be reopened.")
     if status == "cancelled":
         invoice.status = "cancelled"
         invoice.cancelled_at = datetime.now(timezone.utc)

@@ -36,7 +36,7 @@ def invoice_upi_uri(business: Business, invoice: Invoice) -> str:
     return build_upi_uri(
         vpa=business.upi_id or "",
         payee_name=business.upi_name or business.name,
-        amount=float(invoice.balance_amount or invoice.total_amount),
+        amount=float(invoice.balance_amount),
         note=f"Invoice {invoice.invoice_number}",
         transaction_ref=invoice.transaction_ref or invoice.invoice_number,
         currency=business.currency,

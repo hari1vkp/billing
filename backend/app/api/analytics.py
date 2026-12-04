@@ -47,8 +47,8 @@ def sales_report(
     writer = csv.writer(buf)
     writer.writerow(
         [
-            "Invoice", "Issue Date", "Customer", "Status", "Subtotal",
-            "Discount", "Tax", "Total", "Paid", "Balance",
+            "Invoice / credit note", "Issue Date", "Customer", "Status", "Subtotal",
+            "Discount", "Tax", "Document total", "Current net paid", "Current balance", "Credit issued", "Net sales movement",
         ]
     )
     writer.writerows(rows)

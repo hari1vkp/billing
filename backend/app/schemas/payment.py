@@ -92,6 +92,7 @@ class PublicPaymentSubmit(BaseModel):
 
 
 class PublicInvoiceOut(ORMModel):
+    credited_amount: float = 0
     invoice_number: str
     transaction_ref: str | None = None
     issue_date: date

@@ -25,8 +25,9 @@ from app.models.user import User
 
 router = APIRouter(prefix="/desktop", tags=["Desktop"])
 APPLICATION_ID = 0x42464C57
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MAX_BACKUP_BYTES = 512 * 1024 * 1024
+ADDITIVE_TABLES = {"workspace_state","credit_notes","credit_note_items","credit_settlements","account_security","desktop_settings"}
 
 
 class Preferences(BaseModel):
@@ -49,21 +50,50 @@ def validate_backup(path):
             raise ValueError("Backup contains unsupported database objects")
         if source.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID:
             raise ValueError("This is not a BillFlow desktop backup")
-        if source.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION:
+        version=source.execute("PRAGMA user_version").fetchone()[0]
+        if version not in (1, SCHEMA_VERSION):
             raise ValueError("Backup version is not supported by this application")
         if source.execute("PRAGMA quick_check").fetchall() != [("ok",)] or source.execute("PRAGMA foreign_key_check").fetchone():
             raise ValueError("Backup integrity check failed")
         for table in Base.metadata.sorted_tables:
             columns = {row[1]: row[2] for row in source.execute(f'PRAGMA table_info("{table.name}")')}
-            if table.name == "workspace_state" and not columns:
+            if version==1 and table.name in ADDITIVE_TABLES and not columns:
                 continue  # Older backups gain the additive draft table during restore.
-            if not set(table.columns.keys()) <= columns.keys():
+            required = set(table.columns.keys()) - ({"credited_amount"} if version==1 and table.name == "invoices" else set())
+            if not required <= columns.keys():
                 raise ValueError(f"Backup schema is incomplete: {table.name}")
             for column in table.columns:
                 if isinstance(column.type, ExactNumeric):
+                    if version==1 and table.name=="invoices" and column.name=="credited_amount" and column.name not in columns:
+                        continue
                     invalid = source.execute(f'SELECT 1 FROM "{table.name}" WHERE "{column.name}" IS NOT NULL AND typeof("{column.name}") != \'integer\' LIMIT 1').fetchone()
                     if columns[column.name].upper() != 'BIGINT' or invalid:
                         raise ValueError(f"Backup financial storage is invalid: {table.name}.{column.name}")
+        if version==1 and source.execute("SELECT 1 FROM sqlite_master WHERE name='credit_notes'").fetchone() and source.execute('SELECT 1 FROM credit_notes LIMIT 1').fetchone():
+            raise ValueError('Credit-note records require a version-2 backup marker')
+        if version==SCHEMA_VERSION:
+            checks=[
+                "SELECT 1 FROM credit_note_items WHERE quantity<=0 OR amount<0 OR tax<0 LIMIT 1",
+                "SELECT 1 FROM credit_notes n LEFT JOIN (SELECT note_id,SUM(amount) amount,SUM(tax) tax FROM credit_note_items GROUP BY note_id) l ON l.note_id=n.id WHERE n.total<0 OR n.tax<0 OR n.total!=COALESCE(l.amount,0) OR n.tax!=COALESCE(l.tax,0) LIMIT 1",
+                "SELECT 1 FROM invoices i LEFT JOIN (SELECT invoice_id,SUM(total) total FROM credit_notes GROUP BY invoice_id) n ON n.invoice_id=i.id WHERE i.credited_amount!=COALESCE(n.total,0) OR i.credited_amount>i.total_amount LIMIT 1",
+                "SELECT 1 FROM credit_note_items r JOIN invoice_items i ON i.id=r.invoice_item_id JOIN credit_notes n ON n.id=r.note_id WHERE i.invoice_id!=n.invoice_id LIMIT 1",
+                "SELECT 1 FROM credit_note_items r JOIN invoice_items i ON i.id=r.invoice_item_id GROUP BY i.id HAVING SUM(r.quantity)>MAX(i.quantity) LIMIT 1",
+                "SELECT 1 FROM credit_settlements WHERE amount<0 OR (amount=0 AND method!='exchange') OR method NOT IN ('cash','upi','bank_transfer','exchange') OR (method='exchange' AND replacement_invoice_id IS NULL) OR (method!='exchange' AND replacement_invoice_id IS NOT NULL) LIMIT 1",
+                "SELECT 1 FROM credit_notes n JOIN invoices i ON i.id=n.invoice_id WHERE n.business_id!=i.business_id LIMIT 1",
+                "SELECT 1 FROM credit_settlements s JOIN credit_notes n ON n.id=s.note_id WHERE s.business_id!=n.business_id LIMIT 1",
+                "SELECT 1 FROM credit_settlements s JOIN credit_notes n ON n.id=s.note_id GROUP BY n.id HAVING SUM(s.amount)>MAX(n.total) LIMIT 1",
+            ]
+            if any(source.execute(query).fetchone() for query in checks):
+                raise ValueError('Backup credit-note accounting is inconsistent')
+            saved_policy=source.execute("SELECT payload FROM desktop_settings WHERE id='automatic-backup'").fetchone()
+            if saved_policy:
+                from app.api.automatic_backup import Policy
+                policy=json.loads(saved_policy[0]);Policy.model_validate(policy)
+                for field in ('last_success','last_attempt'):
+                    if policy.get(field) and (not isinstance(policy[field],str) or datetime.fromisoformat(policy[field]).tzinfo is None):
+                        raise ValueError('Invalid backup schedule timestamp')
+                if any(policy.get(field) is not None and not isinstance(policy[field],str) for field in ('last_error','last_file')):
+                    raise ValueError('Invalid backup status')
         if not source.execute("SELECT 1 FROM users WHERE role='owner' AND is_active=1").fetchone():
             raise ValueError("Backup has no active owner account")
         if source.execute("SELECT 1 FROM sqlite_master WHERE name='workspace_state'").fetchone():
@@ -122,8 +152,15 @@ def restore(file: UploadFile, user: User = Depends(require_owner), db: Session =
             try:
                 with closing(sqlite3.connect(path)) as source:
                     source.backup(live)
-                live.execute(str(CreateTable(WorkspaceState.__table__, if_not_exists=True).compile(dialect=engine.dialect)))
+                for table in Base.metadata.sorted_tables:
+                    if table.name in ADDITIVE_TABLES:
+                        live.execute(str(CreateTable(table, if_not_exists=True).compile(dialect=engine.dialect)))
+                invoice_columns={row[1] for row in live.execute('PRAGMA table_info(invoices)')}
+                if 'credited_amount' not in invoice_columns:
+                    live.execute('ALTER TABLE invoices ADD COLUMN credited_amount BIGINT NOT NULL DEFAULT 0')
+                live.execute('UPDATE account_security SET recovery_hash=NULL,session_version=session_version+1,failed_attempts=0,locked_until=NULL')
                 live.execute("CREATE TABLE IF NOT EXISTS desktop_preferences (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL)")
+                live.execute("PRAGMA user_version=2")
                 live.execute("DELETE FROM refresh_tokens")
                 key = secrets.token_urlsafe(64)
                 key_path = Path(settings.DESKTOP_DATA_DIR) / 'secret.key'

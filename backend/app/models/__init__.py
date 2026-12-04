@@ -48,3 +48,9 @@ __all__ = [
     "SupplierPurchase",
     "SupplierPurchaseItem",
 ]
+
+from app.models.credit_note import CreditNote, CreditNoteItem, CreditSettlement
+
+from app.models.desktop_settings import DesktopSettings
+
+from app.models.account_security import AccountSecurity

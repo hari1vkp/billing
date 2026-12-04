@@ -50,3 +50,9 @@ api_router.include_router(inventory.router)
 api_router.include_router(activity.router)
 api_router.include_router(public.router)
 api_router.include_router(webhooks.router)
+
+from app.api.returns import router as returns_router
+api_router.include_router(returns_router)
+
+from app.api.recovery import router as recovery_router
+api_router.include_router(recovery_router)
