@@ -83,6 +83,27 @@ function resetEditableValue(target: HTMLElement | null, value = '') {
   }
 }
 
+function QuantityInput({ quantity, onChange }: { quantity: number; onChange: (quantity: number) => void }) {
+  const [draft, setDraft] = useState(String(quantity));
+  useEffect(() => setDraft(String(quantity)), [quantity]);
+
+  return (
+    <input
+      type="number"
+      min="1"
+      step="1"
+      value={draft}
+      aria-label="Quantity"
+      onChange={(event) => {
+        setDraft(event.currentTarget.value);
+        const next = event.currentTarget.valueAsNumber;
+        if (Number.isSafeInteger(next) && next > 0) onChange(next);
+      }}
+      onBlur={() => setDraft(String(quantity))}
+    />
+  );
+}
+
 export function POS() {
   const { business, user } = useAuth();
   const businessId = business?.id ?? user?.business_id;
@@ -912,14 +933,9 @@ function Register({ businessId }: { businessId: string }) {
                         >
                           <Minus size={14} />
                         </button>
-                        <input
-                          type="number"
-                          min="1"
-                          value={line.quantity}
-                          aria-label="Quantity"
-                          onChange={(event) =>
-                            changeQuantity(line.product.id, Number(event.target.value))
-                          }
+                        <QuantityInput
+                          quantity={line.quantity}
+                          onChange={(quantity) => changeQuantity(line.product.id, quantity)}
                         />
                         <button
                           type="button"

@@ -44,13 +44,12 @@ export function RecoverySettings() {
             : "Create a recovery key before you need it."
         }
       />
-      <p>
-        Keep this key somewhere safe, away from this computer. It can reset your
-        owner password without internet. Generating another key invalidates the
-        previous one; a successful recovery consumes the key.
+      <p className="muted small">
+        Keep the key somewhere safe, away from this computer. You can use it once
+        to reset your owner password offline. Replacing it invalidates the old key.
       </p>
-      {message && <p role="alert">{message}</p>}
-      <form onSubmit={generate}>
+      {message && <p className="alert alert--error" role="alert">{message}</p>}
+      <form className="settings-recovery-form" onSubmit={generate}>
         <Field label="Current owner password">
           <Input
             type="password"
@@ -65,31 +64,33 @@ export function RecoverySettings() {
         </Button>
       </form>
       {key && (
-        <div>
-          <p>Shown once in this session. Save it before leaving Settings.</p>
-          <code style={{ overflowWrap: "anywhere", userSelect: "text" }}>
+        <div className="settings-panel settings-recovery-key">
+          <p className="small" role="status">Recovery key generated. Save it before leaving Settings.</p>
+          <code>
             {key}
           </code>
-          <Button
-            variant="secondary"
-            onClick={() =>
-              void saveExportBytes(
-                "billflow-recovery-key.txt",
-                Array.from(
-                  new TextEncoder().encode(
-                    "BillFlow owner recovery key\n" +
-                      key +
-                      "\nKeep private. One use only.\n",
+          <div className="settings-actions">
+            <Button
+              variant="secondary"
+              onClick={() =>
+                void saveExportBytes(
+                  "billflow-recovery-key.txt",
+                  Array.from(
+                    new TextEncoder().encode(
+                      "BillFlow owner recovery key\n" +
+                        key +
+                        "\nKeep private. One use only.\n",
+                    ),
                   ),
-                ),
-              ).catch((e) => setMessage(String(e)))
-            }
-          >
-            Save recovery key
-          </Button>
-          <Button variant="secondary" onClick={() => setKey("")}>
-            Hide key
-          </Button>
+                ).catch((e) => { if (String(e) !== "Cancelled") setMessage(String(e)); })
+              }
+            >
+              Save recovery key
+            </Button>
+            <Button variant="secondary" onClick={() => setKey("")}>
+              Hide key
+            </Button>
+          </div>
         </div>
       )}
     </Card>
@@ -148,8 +149,8 @@ export function OfflineRecovery() {
           Use the recovery key previously saved from Settings. BillFlow cannot
           recover a lost key or bypass your password. No internet is required.
         </p>
-        {message && <p role="status">{message}</p>}
-        <form onSubmit={reset}>
+        <form className="form-stack" onSubmit={reset}>
+          {message && <p className="alert alert--info" role="status">{message}</p>}
           <Field label="Owner email">
             <Input
               type="email"
@@ -233,8 +234,8 @@ export function StaffPasswordReset({ id, name }: { id: string; name: string }) {
           }
         }}
       >
-        {message && <p role="status">{message}</p>}
-        <form onSubmit={reset}>
+        <form className="form-stack" onSubmit={reset}>
+          {message && <p className="alert alert--info" role="status">{message}</p>}
           <Field label="Your owner password">
             <Input
               type="password"

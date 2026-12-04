@@ -37,6 +37,7 @@ import type { AppUser, Business, BusinessUpdate, MessageResponse } from '../type
 import { AICatalogue } from './AICatalogue';
 import { DesktopData } from '../components/DesktopData';
 import { LogoUpload } from '../onboarding/LogoUpload';
+import './Settings.css';
 
 export function Settings() {
   const { user, business, setBusiness, logout } = useAuth();
@@ -201,9 +202,8 @@ export function Settings() {
   }
 
   return (
-    <>
-      <PageHeader title="Settings" subtitle="Manage your business profile, payments and team" />
-      {isOwner && <DesktopData />}
+    <div className="settings-page">
+      <PageHeader title="Settings" subtitle="Manage your business, team access and local data" />
 
       {!isOwner && (
         <div className="alert alert--info">
@@ -281,7 +281,7 @@ export function Settings() {
                       onChange={(e) => set('invoice_prefix', e.target.value)} />
                   </Field>
                 </div>
-                <div className="form-grid form-grid--2">
+                <div className={collectsGst(gst.registered, gst.type) ? 'form-grid form-grid--2' : undefined}>
                   {collectsGst(gst.registered, gst.type) && (
                     <Field label="Default GST (%)">
                       <Input type="number" min="0" max="100" step="0.01" disabled={!isOwner}
@@ -379,15 +379,15 @@ export function Settings() {
                     <td><Badge tone={member.role === 'owner' ? 'info' : 'neutral'}>{titleCase(member.role)}</Badge></td>
                     <td><Badge tone={member.is_active ? 'success' : 'neutral'} dot>{member.is_active ? 'Active' : 'Inactive'}</Badge></td>
                     <td>{formatDate(member.created_at)}</td>
-                    <td>
+                    <td><div className="settings-actions">
                       {isOwner && member.role==='staff' && <StaffPasswordReset id={member.id} name={member.full_name} />}
                       {isOwner && member.id !== user?.id && member.is_active && (
-                        <button type="button" className="icon-btn icon-btn--danger" title="Deactivate user"
+                        <button type="button" className="icon-btn icon-btn--danger" aria-label={`Deactivate ${member.full_name}`} title="Deactivate user"
                           onClick={() => setRemoveTarget(member)}>
                           <Trash2 size={15} />
                         </button>
                       )}
-                    </td>
+                    </div></td>
                   </tr>
                 ))}
               </tbody>
@@ -407,17 +407,17 @@ export function Settings() {
           <Field label="Current password" required>
             <div className="input-with-icon">
               <LockKeyhole size={16} />
-              <Input type="password" required value={passwordForm.current}
+              <Input type="password" autoComplete="current-password" required value={passwordForm.current}
                 onChange={(e) => setPasswordForm({ ...passwordForm, current: e.target.value })} />
             </div>
           </Field>
           <div className="form-grid form-grid--2">
             <Field label="New password" required hint="At least 8 characters">
-              <Input type="password" required minLength={8} value={passwordForm.next}
+              <Input type="password" autoComplete="new-password" required minLength={8} value={passwordForm.next}
                 onChange={(e) => setPasswordForm({ ...passwordForm, next: e.target.value })} />
             </Field>
             <Field label="Confirm new password" required>
-              <Input type="password" required minLength={8} value={passwordForm.confirm}
+              <Input type="password" autoComplete="new-password" required minLength={8} value={passwordForm.confirm}
                 onChange={(e) => setPasswordForm({ ...passwordForm, confirm: e.target.value })} />
             </Field>
           </div>
@@ -429,6 +429,8 @@ export function Settings() {
           </div>
         </form>
       </Card>
+
+      {isOwner && <DesktopData />}
 
       <Modal
         open={userModal}
@@ -485,6 +487,6 @@ export function Settings() {
       />
 
       <AICatalogue open={aiOpen} onClose={() => setAiOpen(false)} />
-    </>
+    </div>
   );
 }

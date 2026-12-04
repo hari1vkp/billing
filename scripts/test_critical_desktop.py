@@ -175,6 +175,26 @@ def verify_critical(call, js, click, wait, session, output):
         ),
         "Backup settings missing",
     )
+    assert js("""
+      const settings = document.querySelector('.settings-page');
+      const fields = settings.querySelector('fieldset.settings-fields');
+      const restore = settings.querySelector('.settings-manual-backup input[type=file]');
+      const normal = getComputedStyle(fields).borderTopWidth === '0px'
+        && restore.hidden && settings.scrollWidth <= settings.clientWidth + 1;
+      settings.style.maxWidth = '700px';
+      const compact = getComputedStyle(settings.querySelector('.settings-backups'))
+        .gridTemplateColumns.split(' ').length === 1
+        && settings.scrollWidth <= settings.clientWidth + 1;
+      settings.style.maxWidth = '';
+      return normal && compact;
+    """), "Settings layout or backup form styles failed at desktop or compact widths"
+    field("Interval in hours", "48")
+    button("Save backup settings")
+    wait(
+        lambda: js('return document.body.textContent.includes("Automatic backup settings saved.")'),
+        "Saving the backup schedule did not show confirmation",
+    )
+    assert api("return (await request('desktop/automatic-backup')).interval_hours;") == 48
     button("Back up now")
     wait(
         lambda: api(

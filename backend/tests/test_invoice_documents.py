@@ -71,6 +71,12 @@ class InvoiceDocumentTests(unittest.TestCase):
                 self.assertIn('Cash received', html)
                 self.assertIn('Amount due', html)
                 self.assertTrue(pdf.startswith(b'%PDF'))
+                if template != 'thermal':
+                    self.assertIn('.sheet:not(.thermal){aspect-ratio:210/297}', html)
+                    self.assertIn('@page{size:A4 portrait;', html)
+                    for width, height in re.findall(rb'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)', pdf):
+                        self.assertAlmostEqual(float(width), 210 * 72 / 25.4, places=3)
+                        self.assertAlmostEqual(float(height), 297 * 72 / 25.4, places=3)
                 if shutil.which('pdftotext'):
                     text = pdf_text(pdf)
                     for expected in ('3,420.82', '4,482.82', '3,482.82', 'Cash received', invoice.invoice_number):
@@ -97,6 +103,7 @@ class InvoiceDocumentTests(unittest.TestCase):
         self.assertLess(height, 170 * 72 / 25.4)
         self.assertEqual(len(re.findall(rb'/Type /Page\b', pdf)), 1)
         html = generate_invoice_html(invoice, business, customer, payments, 'thermal')
+        self.assertIn('@page{size:auto;', html)
         self.assertNotIn('Subtotal', html)
         self.assertNotIn('Amount due', html)
         self.assertIn('aria-label="Business mark"', html)

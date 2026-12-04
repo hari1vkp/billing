@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-04",
+  "fix": "POS keeps the last valid numeric quantity in the cart while its input is blank or invalid. Valid edits update the bill; blur restores unfinished edits.",
+  "source": "frontend/src/pages/POS.tsx",
+  "before_fix_native_test": "Failed: clearing quantity removed the cart item",
+  "after_fix_native_test": {
+    "native_desktop": true,
+    "isolated_data": true,
+    "clear_and_replace": "passed",
+    "totals_and_saved_cart": "passed",
+    "stepper_buttons": "passed",
+    "invalid_input_restores_last_quantity": "passed",
+    "reload_persistence": "passed",
+    "intentional_removal": "passed"
+  },
+  "checks": {
+    "typescript_and_vite": "passed",
+    "linux_deb_build": "passed",
+    "windows_nsis_build": "passed",
+    "linux_packaged_binary_matches_native_test_except_bundle_marker": true,
+    "windows_packaged_binary_matches_build_except_bundle_marker": true,
+    "windows_archive_integrity": "passed"
+  },
+  "artifacts": {
+    "linux": {
+      "path": "linux-app/packaging/dist/BillFlow_1.1.0_amd64.deb",
+      "size_bytes": 68222090,
+      "sha256": "b6adde6d83ad103b0ac8a2e98bae27c506301dab1d06683b1c6d979a9755efcb"
+    },
+    "windows": {
+      "path": "windows-app/packaging/dist/BillFlow_1.1.0_x64-setup.exe",
+      "size_bytes": 440539091,
+      "sha256": "11ea1613b1985e9c1ccc91d6e2f96ac341c9d95f7676f1acc91c5724bb206f46"
+    }
+  },
+  "limits": [
+    "Native Windows UI not tested",
+    "Windows installer is unsigned",
+    "Updated packages have not been installed into the user session"
+  ]
+}

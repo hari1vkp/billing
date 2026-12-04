@@ -1,5 +1,6 @@
 import { AutomaticBackup } from './AutomaticBackup';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Download, Upload } from 'lucide-react';
 import { api, clearTokens, downloadFile } from '../api/client';
 import { isTauri } from '../tauri';
 import { flushWorkspace } from '../workspace';
@@ -9,6 +10,7 @@ export function DesktopData() {
   const toast = useToast();
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const restoreInput = useRef<HTMLInputElement>(null);
   if (!isTauri()) return null;
   async function backup() {
     setBusy(true);
@@ -47,15 +49,25 @@ export function DesktopData() {
     finally { setBusy(false); setFile(null); }
   }
   return <Card>
-    <CardHeader title="Local backups" subtitle="Your invoices and business records stay on this computer." />
-    <p>Save a backup to another drive regularly. Restoring replaces local records and signs you out. A recovery copy is kept before restoration.</p>
-    <AutomaticBackup />
-    <Button onClick={() => void backup()} disabled={busy}>Save backup</Button>
-    <label className="field">Restore from backup
-      <input type="file" accept=".sqlite3,.db" disabled={busy} onChange={event => {
-        setFile(event.target.files?.[0] ?? null); event.target.value = '';
-      }} />
-    </label>
+    <CardHeader title="Local backups" subtitle="Protect the invoices and business records stored on this computer." />
+    <div className="settings-backups">
+      <AutomaticBackup />
+      <div className="settings-panel settings-manual-backup">
+        <section aria-labelledby="manual-backup">
+          <h4 id="manual-backup">Manual backup</h4>
+          <p className="muted small">Save a copy to a location you choose. Backup files contain unencrypted business data.</p>
+          <Button variant="secondary" icon={<Download size={16} />} onClick={() => void backup()} disabled={busy}>Save backup</Button>
+        </section>
+        <section aria-labelledby="restore-backup">
+          <h4 id="restore-backup">Restore from backup</h4>
+          <p className="muted small">Restoring replaces local records and signs you out. BillFlow creates a recovery copy first.</p>
+          <Button variant="secondary" icon={<Upload size={16} />} onClick={() => restoreInput.current?.click()} disabled={busy}>Choose backup file</Button>
+          <input ref={restoreInput} type="file" hidden accept=".sqlite3,.db" disabled={busy} onChange={event => {
+            setFile(event.target.files?.[0] ?? null); event.target.value = '';
+          }} />
+        </section>
+      </div>
+    </div>
     <ConfirmDialog open={Boolean(file)} title="Restore local backup?"
       description="This replaces the records on this computer. Sign in using the owner account in the backup afterward. Recovery keys are invalidated; generate a new key after restoring."
       confirmLabel="Restore backup" loading={busy} onConfirm={() => void restore()} onClose={() => setFile(null)} />

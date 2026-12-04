@@ -23,6 +23,7 @@ parser.add_argument('--output', type=Path, required=True)
 parser.add_argument('--critical', action='store_true', help='Verify returns, automatic backups and offline recovery in the native app')
 parser.add_argument('--workspace', action='store_true', help='Run the durable workspace scenario instead of window-control checks')
 parser.add_argument('--invoice-portrait', action='store_true', help='Check the POS invoice preview in the native desktop app')
+parser.add_argument('--pos-quantity', action='store_true', help='Verify that editing a POS quantity keeps the cart item')
 args = parser.parse_args()
 
 
@@ -114,6 +115,10 @@ with tempfile.TemporaryDirectory(prefix='billflow-window-test-') as directory:
             wait(lambda: js('return !!document.querySelector(".topbar .window-controls")'), 'Controls did not integrate into owner header')
             assert js('return document.querySelectorAll(".desktop-titlebar").length') == 0
             assert js('return document.querySelectorAll(".window-controls").length') == 1
+            if args.pos_quantity:
+                from test_pos_quantity_desktop import verify_quantity
+                verify_quantity(call, js, click, wait, session, args.output)
+                raise SystemExit(0)
             if args.invoice_portrait:
                 from test_invoice_portrait_desktop import verify_portrait
                 verify_portrait(call, js, click, wait, session, args.output)

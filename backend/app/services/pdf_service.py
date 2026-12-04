@@ -349,6 +349,7 @@ def generate_invoice_html(invoice, business, customer, payments=None, template: 
 :root{{--accent:{accent};--tint:{tint};color-scheme:light}}*{{box-sizing:border-box}}
 body{{margin:0;background:white;color:{INK};font:12px/1.5 Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums}}
 .sheet{{max-width:794px;padding:40px;margin:auto;overflow-wrap:anywhere}}
+.sheet:not(.thermal){{aspect-ratio:210/297}}
 header{{display:flex;justify-content:space-between;gap:22px;padding-bottom:20px;border-bottom:1px solid {RULE}}}
 .merchant{{display:flex;align-items:flex-start;gap:16px;min-width:0}}
 h1{{font-size:23px;line-height:1.2;margin:0 0 6px;letter-spacing:-.5px}}
@@ -410,7 +411,7 @@ footer{{border-top:1px solid {RULE};margin-top:20px;padding-top:10px;text-align:
 .thermal .note,.thermal .notice{{font-size:9px;margin:6px 0}}
 .thermal .pay-qr{{display:block;text-align:center;margin-top:7px;font-size:9px}}
 .thermal .pay-qr img{{display:block;width:23mm;height:23mm;margin:auto}}
-@page{{size:{'auto' if thermal else 'A4'};margin:0}}@media print{{.sheet{{max-width:none;width:{'80mm' if thermal else '210mm'};padding:{'4mm' if thermal else '16mm'};margin:0}}}}@media(max-width:600px){{.sheet:not(.thermal){{padding:20px}}
+@page{{size:{'auto' if thermal else 'A4 portrait'};margin:0}}@media print{{.sheet{{aspect-ratio:auto;max-width:none;width:{'80mm' if thermal else '210mm'};padding:{'4mm' if thermal else '16mm'};margin:0}}}}@media(max-width:600px){{.sheet:not(.thermal){{padding:20px}}
 .merchant{{gap:9px}}
 .logo{{width:70px}}
 h1{{font-size:18px}}

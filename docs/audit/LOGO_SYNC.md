@@ -14,3 +14,10 @@ Verification:
 - Native Tauri/WebKit checks used isolated data and verified legacy import into Settings, removal through Setup propagating to Settings, upload through Settings appearing in Getting Started and Setup, and removal surviving reload.
 
 The updated installer is built. Installation status is recorded in `release-evidence.json`. Windows was not retested for this frontend change.
+
+December 4 installation: the running `/usr/bin/billflow-tauri` was still the old
+build. Installed the verified package with `dpkg -i` and confirmed both installed
+executables match the extracted package. Backed up both app databases with the
+SQLite backup API; integrity checks and complete SQL dumps confirmed installation
+preserved their data. The current app session was left open to preserve any
+unfinished sale; closing and reopening BillFlow is required to load the update.

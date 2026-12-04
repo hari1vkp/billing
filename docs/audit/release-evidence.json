@@ -152,7 +152,7 @@
       "isolated_data": true
     },
     "backend": "Unchanged; earlier full-suite/package evidence retained under its original package hash",
-    "installation": "Awaiting administrator password to install the verified package",
+    "installation": "2026-12-04: dpkg -i succeeded; installed app and backend hashes match the verified package. Existing app session left open; close and reopen to load the update.",
     "native_offline_recheck_2026_12_02": {
       "native_app": true,
       "isolated_data": true,
@@ -168,7 +168,19 @@
       "seconds": 1.002,
       "command": "PYTHONPATH=backend backend/.venv/bin/python -m unittest backend.tests.test_invoice_documents -v"
     },
-    "installed_build_check": "Installed executable differs from the verified updated package; previous installation was not completed because the administrator password was not provided."
+    "installed_build_check": "Installed executable now matches the verified updated package; the previously running executable was the older build.",
+    "installation_validation_2026_12_04": {
+      "package_sha256": "e9eb13d9d2d07e380339c4ccef5e3080eeb82c4eac89a2772a3c7bb1066d9bee",
+      "source_backend_tests_passed": 12,
+      "packaged_backend_tests_passed": 2,
+      "installed_backend_tests_passed": 2,
+      "frontend_build": "TypeScript and Vite passed",
+      "frontend_regression_scripts": "Logo migration, workspace persistence and API-session checks passed",
+      "backup_directory": "/home/hari-victus/.local/share/billflow-backups/before-logo-sync-20261204-120713",
+      "data_preservation": "Both desktop.sqlite3 and legacy billflow.sqlite3 passed integrity checks and their full SQL dumps matched the pre-install backups.",
+      "current_session": "Left running to preserve any unfinished sale; it still uses the old executable until the user closes and reopens BillFlow.",
+      "native_ui_recheck": "Not rerun in this turn; earlier isolated native UI evidence applies to the same package hash."
+    }
   },
   "durable_workspace": {
     "date": "2026-12-02",
@@ -209,7 +221,7 @@
       "Failed held-save retry",
       "Malformed workspace backup rejected"
     ],
-    "installation": "Verified artifact prepared; pending installation",
+    "installation": "2026-12-04: verified package installed; both existing databases preserved. Reopen BillFlow to activate.",
     "not_verified": [
       "Windows runtime",
       "Physical reboot/power interruption",
@@ -217,5 +229,108 @@
       "Live PostgreSQL runtime"
     ],
     "evidence_package_sha256": "e9eb13d9d2d07e380339c4ccef5e3080eeb82c4eac89a2772a3c7bb1066d9bee"
+  },
+  "pos_portrait_preview": {
+    "date": "2026-12-04",
+    "change": "A4 previews retain 210:297 paper proportions and fit the desktop preview panel instead of shrinking to invoice content height. Thermal receipts remain content-sized.",
+    "package": "target/release/bundle/deb/BillFlow_1.1.0_amd64.deb",
+    "package_sha256": "97d260feae292aed021d32a72b8b9aecaead2185677a60d2cf24f281da11cb49",
+    "native_desktop_test": {
+      "native_desktop": true,
+      "isolated_data": true,
+      "pos_checkout": true,
+      "measurements": [
+        {
+          "window_width": 1440,
+          "template": "studio",
+          "width": 393,
+          "frameWidth": 393.125,
+          "frameHeight": 558,
+          "height": 555.8125,
+          "aspect": "210 / 297",
+          "overflow": false
+        },
+        {
+          "window_width": 1440,
+          "template": "ledger",
+          "width": 393,
+          "frameWidth": 393.125,
+          "frameHeight": 558,
+          "height": 555.8125,
+          "aspect": "210 / 297",
+          "overflow": false
+        },
+        {
+          "window_width": 1440,
+          "template": "minimal",
+          "width": 393,
+          "frameWidth": 393.125,
+          "frameHeight": 558,
+          "height": 555.8125,
+          "aspect": "210 / 297",
+          "overflow": false
+        },
+        {
+          "window_width": 1440,
+          "template": "thermal",
+          "width": 302.359375,
+          "frameWidth": 302.359375,
+          "frameHeight": 337,
+          "height": 334.453125,
+          "aspect": "auto",
+          "overflow": false
+        },
+        {
+          "window_width": 1024,
+          "template": "studio",
+          "width": 393,
+          "frameWidth": 393.125,
+          "frameHeight": 558,
+          "height": 555.8125,
+          "aspect": "210 / 297",
+          "overflow": false
+        },
+        {
+          "window_width": 1024,
+          "template": "ledger",
+          "width": 393,
+          "frameWidth": 393.125,
+          "frameHeight": 558,
+          "height": 555.8125,
+          "aspect": "210 / 297",
+          "overflow": false
+        },
+        {
+          "window_width": 1024,
+          "template": "minimal",
+          "width": 393,
+          "frameWidth": 393.125,
+          "frameHeight": 558,
+          "height": 555.8125,
+          "aspect": "210 / 297",
+          "overflow": false
+        },
+        {
+          "window_width": 1024,
+          "template": "thermal",
+          "width": 302.359375,
+          "frameWidth": 302.359375,
+          "frameHeight": 337,
+          "height": 334.453125,
+          "aspect": "auto",
+          "overflow": false
+        }
+      ]
+    },
+    "checks": {
+      "document_tests_passed": 6,
+      "packaged_backend_restart_test_passed": 1,
+      "typescript_vite_and_deb_build": "passed",
+      "backend_suite_passed": 138
+    },
+    "limits": [
+      "Physical printing and Windows runtime not tested"
+    ],
+    "installation": "Built and native-tested; pending system-wide installation"
   }
 }

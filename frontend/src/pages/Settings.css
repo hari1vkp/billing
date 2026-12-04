@@ -1,0 +1,119 @@
+.settings-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  max-width: 1240px;
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+.settings-page > .page-header,
+.settings-page > .alert,
+.settings-page > .card,
+.settings-page > form > .grid-12 {
+  margin-block: 0;
+}
+
+.settings-backups {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-4);
+}
+
+.settings-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+
+.settings-panel h4 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.settings-fields {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings-fields .field,
+.settings-panel .alert {
+  margin-bottom: 0;
+}
+
+.settings-backup-status {
+  display: grid;
+  gap: 4px;
+  padding: var(--space-3) 0;
+  border-block-start: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.settings-manual-backup section {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.settings-manual-backup section + section {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.settings-recovery-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.settings-recovery-form .field {
+  flex: 0 1 320px;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.settings-recovery-key {
+  margin-top: var(--space-4);
+}
+
+.settings-recovery-key code {
+  user-select: text;
+  color: var(--text);
+}
+
+@container (max-width: 760px) {
+  .settings-page > form > .grid-12 > div {
+    grid-column: 1 / -1;
+  }
+  .settings-backups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 440px) {
+  .settings-page .card-header {
+    flex-wrap: wrap;
+  }
+  .settings-page .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

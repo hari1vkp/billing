@@ -1,13 +1,12 @@
 # BillFlow icon assets
 
-`icon.svg` is the source of truth. The mark is the existing BillFlow "B"
-monogram on a rounded square, using the BillFlow palette:
+`icon.svg` is the source of truth. The white receipt on a purple rounded square
+matches the receipt branding and primary colour used inside BillFlow:
 
 | Colour | Hex | Use |
 | --- | --- | --- |
-| Black | `#0A0A0A` | square background |
-| White | `#FFFFFF` | the "B" monogram |
-| Orange | `#FF6A00` | accent dot only |
+| Purple | `#7A40ED` | square background |
+| White | `#FFFFFF` | receipt outline and lines |
 
 No other colours, gradients or shadows are used.
 

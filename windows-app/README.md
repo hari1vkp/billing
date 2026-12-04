@@ -32,6 +32,9 @@ files, with a per-install signing key. Updates retain it. The old prototype
 is absent, after validating all IDs/counts/financial values. Use Settings → Local backups;
 restoring requires signing in with the restored owner's credentials.
 
-Windows packages have not been built/executed on the Linux audit host. Validate
-fresh offline installation, native dialogs/printing, uninstall and update data
-retention on Windows before distributing a release.
+A Windows x64 NSIS installer was cross-built on Linux on 2026-12-04 and staged
+at `windows-app/packaging/dist/BillFlow_1.1.0_x64-setup.exe`. The packaged backend
+passed invoice/logo persistence, sales, backup/restore and OCR checks under Wine.
+The installer includes offline WebView2 and is unsigned. Native Windows
+installation, dialogs/printing, uninstall and update data retention still need
+validation on Windows. See `docs/audit/windows-build-20261204.json` for evidence.

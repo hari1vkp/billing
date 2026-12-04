@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-04",
+  "version": "1.1.0",
+  "target": "x86_64-pc-windows-msvc",
+  "host": "Linux",
+  "frontend_build": "passed",
+  "release_feature": "tauri/custom-protocol",
+  "sidecar_tests_under_wine": {
+    "passed": 2,
+    "covers": [
+      "logo persistence across restart",
+      "invoice previews and PDF generation",
+      "sales and private transport",
+      "backup and restore"
+    ]
+  },
+  "ocr_under_wine": {
+    "png": {
+      "rows": [
+        {
+          "name": "BILLFLOW WINDOWS TEST 12345",
+          "quantity": null,
+          "confidence": 0.55,
+          "uncertain_fields": [
+            "quantity"
+          ],
+          "raw_line": "BILLFLOW WINDOWS TEST 12345"
+        }
+      ],
+      "source": "tesseract",
+      "warnings": [
+        "1 row(s) have low OCR confidence \u2014 review them before importing.",
+        "Opening stock could not be read for 1 row(s); set it manually."
+      ]
+    },
+    "pdf": {
+      "rows": [
+        {
+          "name": "BILLFLOW WINDOWS TEST 12345",
+          "quantity": null,
+          "confidence": 0.55,
+          "uncertain_fields": [
+            "quantity"
+          ],
+          "raw_line": "BILLFLOW WINDOWS TEST 12345"
+        }
+      ],
+      "source": "pdftotext",
+      "warnings": [
+        "1 row(s) have low OCR confidence \u2014 review them before importing.",
+        "Opening stock could not be read for 1 row(s); set it manually."
+      ]
+    }
+  },
+  "offline_webview2_embedded": true,
+  "code_signed": false,
+  "limits": [
+    "Native Windows installation and GUI not tested",
+    "Physical printing not tested"
+  ],
+  "installer": "windows-app/packaging/dist/BillFlow_1.1.0_x64-setup.exe",
+  "size_bytes": 440539091,
+  "sha256": "11ea1613b1985e9c1ccc91d6e2f96ac341c9d95f7676f1acc91c5724bb206f46",
+  "archive_integrity": "passed",
+  "installer_manifest_checks": "passed",
+  "installer_compression": "zlib",
+  "app_icon": {
+    "description": "White receipt on BillFlow purple",
+    "source": "assets/icon.svg",
+    "ico_sizes": [
+      16,
+      32,
+      48,
+      64,
+      128,
+      256
+    ],
+    "application_resources": "passed",
+    "installer_resources": "passed",
+    "packaged_application_resources": "passed",
+    "packaged_application_matches_build_except_bundle_marker": true
+  },
+  "pos_quantity_edit": {
+    "shared_frontend_fix": true,
+    "native_linux_regression": "passed",
+    "native_windows_ui": "not tested"
+  }
+}
