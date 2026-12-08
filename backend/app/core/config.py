@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import List
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -52,6 +53,15 @@ class Settings(BaseSettings):
         "http://tauri.localhost",
         "tauri://localhost",
     ]
+
+    @model_validator(mode="after")
+    def require_private_production_secrets(self) -> "Settings":
+        if not self.DEBUG:
+            for name in ("SECRET_KEY", "PAYMENT_WEBHOOK_SECRET"):
+                value = getattr(self, name).strip()
+                if not value or value == type(self).model_fields[name].default:
+                    raise ValueError(f"{name} must be configured with a private value when DEBUG=false")
+        return self
 
     @property
     def cors_origins_list(self) -> List[str]:

@@ -37,8 +37,8 @@ def _ensure_barcode_available(
         raise ValidationError(f"Barcode '{barcode}' is already used by another product")
 
 
-def list_products(db, business_id, query, low_stock_only, skip, limit):
-    return ProductRepository(db).search(business_id, query, low_stock_only, skip, limit)
+def list_products(db, business_id, query, low_stock_only, skip, limit, active_only=False):
+    return ProductRepository(db).search(business_id, query, low_stock_only, skip, limit, active_only)
 
 
 def get_product(db, business_id, product_id) -> Product:
@@ -54,7 +54,8 @@ def get_by_barcode(db, business_id: str, barcode: str) -> Product:
     if normalized:
         product = db.execute(
             select(Product).where(
-                Product.business_id == business_id, Product.barcode == normalized
+                Product.business_id == business_id, Product.barcode == normalized,
+                Product.is_active.is_(True),
             )
         ).scalars().first()
     if not product:

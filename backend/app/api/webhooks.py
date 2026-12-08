@@ -26,6 +26,10 @@ async def payment_webhook(
         payload = json.loads(raw_body)
     except (ValueError, UnicodeDecodeError):
         raise HTTPException(status_code=400, detail="Invalid JSON payload")
+    if not isinstance(payload, dict) or (
+        "data" in payload and not isinstance(payload["data"], dict)
+    ):
+        raise HTTPException(status_code=400, detail="Webhook payload and data must be JSON objects")
 
     event_id = (
         request.headers.get("x-webhook-event-id")

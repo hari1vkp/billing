@@ -323,6 +323,7 @@ function Register({ businessId }: { businessId: string }) {
       try {
         const result = await api.get<Paginated<Product>>('/products', {
           query: query || undefined,
+          active_only: true,
           page: 1,
           page_size: query ? 40 : 20,
         });

@@ -10,7 +10,6 @@ from app.models.credit_note import CreditNote
 from app.models.customer import Customer
 from app.models.invoice import Invoice
 from app.models.payment import Payment
-from app.models.product import Product
 from app.models.stock_movement import StockMovement
 from app.repositories.invoice_repo import InvoiceRepository
 from app.repositories.payment_repo import PaymentRepository
@@ -284,19 +283,13 @@ def build_analytics(
     active_customers = int(
         db.execute(
             select(func.count(func.distinct(Invoice.customer_id))).where(
-                Invoice.business_id == business_id, Invoice.issue_date >= cutoff
-            )
+                Invoice.business_id == business_id, Invoice.issue_date >= cutoff,
+                Invoice.status.in_(("unpaid", "partially_paid", "paid")),
+                Customer.is_active.is_(True),
+            ).join(Customer, Customer.id == Invoice.customer_id)
         ).scalar_one()
     )
-    low_stock = int(
-        db.execute(
-            select(func.count(Product.id)).where(
-                Product.business_id == business_id,
-                Product.track_inventory.is_(True),
-                Product.stock <= Product.low_stock_threshold,
-            )
-        ).scalar_one()
-    )
+    low_stock = ProductRepository(db).low_stock_count(business_id)
 
     # Recent activity feed
     recent_invoices = [

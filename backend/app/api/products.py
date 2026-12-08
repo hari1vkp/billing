@@ -15,13 +15,14 @@ router = APIRouter(prefix="/products", tags=["Products & Inventory"])
 def list_products(
     query: str | None = None,
     low_stock_only: bool = False,
+    active_only: bool = False,
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=200),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     items, total = product_service.list_products(
-        db, user.business_id, query, low_stock_only, (page - 1) * page_size, page_size
+        db, user.business_id, query, low_stock_only, (page - 1) * page_size, page_size, active_only
     )
     return Paginated(
         items=items, total=total, page=page, page_size=page_size,

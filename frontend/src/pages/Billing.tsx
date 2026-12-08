@@ -875,7 +875,7 @@ export function Billing() {
       try {
         const [customerResult, productResult] = await Promise.all([
           api.get<Paginated<Customer>>('/customers', { page_size: 200 }),
-          api.get<Paginated<Product>>('/products', { page_size: 200 }),
+          api.get<Paginated<Product>>('/products', { page_size: 200, active_only: true }),
         ]);
         setCustomers(customerResult.items);
         setProducts(productResult.items.filter((product) => product.is_active));
