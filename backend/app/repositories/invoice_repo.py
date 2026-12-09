@@ -115,7 +115,7 @@ class InvoiceRepository(BaseRepository[Invoice]):
             .outerjoin(Product, Product.id == InvoiceItem.product_id)
             .where(
                 Invoice.business_id == business_id,
-                Invoice.status != "cancelled",
+                Invoice.status.in_(("unpaid", "partially_paid", "paid")),
             )
             .group_by(InvoiceItem.product_id, func.coalesce(Product.name, InvoiceItem.description))
             .order_by(func.sum(InvoiceItem.line_total).desc())

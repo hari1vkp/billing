@@ -77,6 +77,16 @@ npm run dev                         # http://localhost:5173
 Demo login: `demo@billingapp.com` / `Demo@1234` (staff:
 `staff@billingapp.com` / `Staff@1234`). API docs: <http://localhost:8000/docs>.
 
+For hosted production, set `DEBUG=false` and configure private `SECRET_KEY` and
+`PAYMENT_WEBHOOK_SECRET` values. Startup rejects empty or shipped development
+secrets in this mode. The Docker Compose defaults are for local development.
+
+Payment webhook success events must include a positive `amount` in currency
+units (for example, `100.50`, with at most two decimal places), plus a payment
+reference or invoice number. All supplied identifiers and the amount must match
+exactly one pending/submitted payment. Ambiguous or mismatched events are logged
+as unprocessed and leave payments unchanged; they require manual investigation.
+
 ## Optional desktop build (Tauri 2)
 
 From the repository root:

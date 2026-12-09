@@ -71,6 +71,9 @@ def _build_items(
             if not product:
                 raise ValidationError(f"No product found for barcode '{barcode}'")
 
+        if product and not product.is_active:
+            raise ValidationError(f"Product '{product.name}' is archived and cannot be sold")
+
         description = dto.description or (product.name if product else "Item")
 
         wholesale_discount = 0.0

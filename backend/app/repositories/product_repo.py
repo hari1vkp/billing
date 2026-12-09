@@ -27,8 +27,11 @@ class ProductRepository(BaseRepository[Product]):
         low_stock_only: bool,
         skip: int,
         limit: int,
+        active_only: bool = False,
     ):
         stmt = select(Product).where(Product.business_id == business_id)
+        if active_only:
+            stmt = stmt.where(Product.is_active.is_(True))
         if query:
             like = f"%{query}%"
             stmt = stmt.where(
@@ -67,7 +70,7 @@ class ProductRepository(BaseRepository[Product]):
             self.db.execute(
                 select(func.count()).where(
                     Product.business_id == business_id,
-                    Product.track_inventory.is_(True),
+                    *_sellable_inventory(),
                     Product.stock <= Product.low_stock_threshold,
                 )
             ).scalar_one()

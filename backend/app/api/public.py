@@ -92,7 +92,7 @@ def public_qr(token: str, db: Session = Depends(get_db)):
 def submit_payment(token: str, data: PublicPaymentSubmit, db: Session = Depends(get_db)):
     try:
         return payment_service.submit_public_payment(db, token, data)
-    except invoice_service.NotFoundError as exc:
+    except payment_service.NotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except payment_service.PaymentError as exc:
         raise HTTPException(status_code=400, detail=str(exc))

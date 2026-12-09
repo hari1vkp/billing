@@ -9,7 +9,7 @@ Only two paths can confirm a payment:
 import hashlib
 import hmac
 from datetime import date, datetime, timezone
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -436,6 +436,9 @@ def process_webhook(
     secret = secret or settings.PAYMENT_WEBHOOK_SECRET
     repo = PaymentRepository(db)
 
+    if not verify_webhook_signature(raw_body, signature, secret):
+        raise PaymentError("Invalid webhook signature")
+
     # Idempotency: record/return the event once.
     existing = repo.get_webhook_event(provider, event_id)
     if existing:
@@ -446,38 +449,49 @@ def process_webhook(
     )
     repo.add_webhook_event(event)
 
-    if not verify_webhook_signature(raw_body, signature, secret):
-        event.error = "Invalid signature"
-        db.flush()
-        raise PaymentError("Invalid webhook signature")
-
     data = payload.get("data") or payload
     status = str(data.get("status", "")).lower()
     reference = data.get("reference") or data.get("utr") or data.get("transaction_ref")
     invoice_number = data.get("invoice_number")
     amount = data.get("amount")
 
-    payment = None
+    successful = status in ("success", "successful", "captured", "paid", "confirmed")
+    # A signature authenticates the sender; it does not prove that a smaller
+    # transfer settled the amount declared by the customer. Use exact amounts
+    # and every supplied identifier, and never guess among multiple tenants
+    # or split-tender legs sharing a reference.
+    if amount is not None or successful:
+        try:
+            amount = Decimal(str(amount))
+            if not amount.is_finite() or amount <= 0 or amount > Decimal("999999999999.99"):
+                raise ValueError
+            if amount != amount.quantize(Decimal("0.01")):
+                raise ValueError
+        except (InvalidOperation, ValueError):
+            event.error = "A valid positive amount with at most two decimal places is required"
+            db.flush()
+            return event
+
+    q = select(Payment).join(Invoice, Invoice.id == Payment.invoice_id).where(
+        Payment.status.in_(["pending", "submitted"]),
+    )
     if reference:
-        payment = db.execute(
-            select(Payment).where(
-                Payment.reference == str(reference),
-                Payment.status.in_(["pending", "submitted"]),
-            )
-        ).scalar_one_or_none()
-    if payment is None and invoice_number:
-        q = select(Payment).join(Invoice, Invoice.id == Payment.invoice_id).where(
-            Invoice.invoice_number == str(invoice_number),
-            Payment.status.in_(["pending", "submitted"]),
-        )
-        if amount is not None:
-            q = q.where(Payment.amount == float(amount))
-        payment = db.execute(q.order_by(Payment.created_at.desc())).scalar_one_or_none()
+        q = q.where(Payment.reference == str(reference))
+    if invoice_number:
+        q = q.where(Invoice.invoice_number == str(invoice_number))
+    if amount is not None:
+        q = q.where(Payment.amount == amount)
+    matches = db.scalars(q.limit(2)).all() if reference or invoice_number else []
+    if len(matches) > 1:
+        event.error = "Ambiguous pending payment match; no payment was changed"
+        db.flush()
+        return event
+    payment = matches[0] if matches else None
 
     try:
         if payment is None:
             event.error = "No matching pending payment found"
-        elif status in ("success", "successful", "captured", "paid", "confirmed"):
+        elif successful:
             _confirm(db, payment, None, str(reference) if reference else None,
                      f"Confirmed via {provider} webhook")
             event.processed = True

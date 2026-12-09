@@ -54,6 +54,7 @@ export function InvoiceReturns({
       void api
         .get<Paginated<Product>>("/products", {
           page_size: 200,
+          active_only: true,
           query: productQuery,
         })
         .then((r) => {
